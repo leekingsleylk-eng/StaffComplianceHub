@@ -1,0 +1,2694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Compliance & Reviews Hub</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS for Excel (.xlsx) Import / Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        /* Smooth sidebar transitions */
+        .sidebar-transition {
+            transition: width 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Dedicated A4 Printable Sheet Rules */
+        @page {
+            size: A4;
+            margin: 12mm;
+        }
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+            }
+            aside#sidebar,
+            header,
+            #mobileBackdrop,
+            #modalOverlay,
+            #toastContainer,
+            .no-print {
+                display: none !important;
+            }
+            main#mainContent {
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: none !important;
+                width: 100% !important;
+            }
+            .print-sheet {
+                border: none !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+            }
+            .print-sheet table {
+                font-size: 11px !important;
+            }
+            .print-sheet tr {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased overflow-x-hidden">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobileBackdrop" class="fixed inset-0 bg-slate-900/50 z-40 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+    <div class="flex min-h-screen">
+        <!-- Collapsible Left Sidebar Navigation Rail (Light Enterprise Style) -->
+        <aside id="sidebar" class="sidebar-transition fixed lg:sticky top-0 left-0 z-50 h-screen bg-white border-r border-slate-200 text-slate-700 flex flex-col w-[224px] -translate-x-full lg:translate-x-0 shrink-0 shadow-xl lg:shadow-none">
+            <!-- Brand Header -->
+            <div class="flex items-center justify-between h-16 px-3.5 border-b border-slate-200">
+                <div class="flex items-center gap-2.5 overflow-hidden whitespace-nowrap">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-sm">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div class="sidebar-label flex flex-col">
+                        <span class="font-bold text-sm text-slate-900 leading-tight">Staff Hub</span>
+                        <span class="text-[11px] text-slate-500">Compliance & Reviews</span>
+                    </div>
+                </div>
+                <button onclick="toggleMobileSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Menu Toggle Row -->
+            <div class="flex items-center justify-between px-3.5 pt-3 pb-1">
+                <span class="sidebar-label text-[11px] font-semibold uppercase tracking-wider text-slate-400">MENU</span>
+                <button onclick="toggleSidebarCollapse()" class="hidden lg:flex w-8 h-8 items-center justify-center rounded-lg bg-slate-50 border border-slate-200 text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors" title="Toggle Sidebar">
+                    <i data-lucide="chevrons-left" class="w-4 h-4" id="collapseIcon"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 px-2.5 py-2 space-y-1 overflow-y-auto">
+                <button onclick="navigate('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap">
+                    <span class="nav-icon-circle w-8 h-8 rounded-full flex items-center justify-center shrink-0"><i data-lucide="layout-dashboard" class="w-4 h-4"></i></span>
+                    <span class="sidebar-label">Dashboard</span>
+                </button>
+                <button onclick="navigate('staff')" data-nav="staff" class="nav-btn w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap">
+                    <span class="nav-icon-circle w-8 h-8 rounded-full flex items-center justify-center shrink-0"><i data-lucide="users" class="w-4 h-4"></i></span>
+                    <span class="sidebar-label">Staff Directory</span>
+                </button>
+                <button onclick="navigate('meetings')" data-nav="meetings" class="nav-btn w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap">
+                    <span class="nav-icon-circle w-8 h-8 rounded-full flex items-center justify-center shrink-0"><i data-lucide="calendar-check-2" class="w-4 h-4"></i></span>
+                    <span class="sidebar-label">Meetings</span>
+                </button>
+                <button onclick="navigate('tasks')" data-nav="tasks" class="nav-btn w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap">
+                    <span class="nav-icon-circle w-8 h-8 rounded-full flex items-center justify-center shrink-0"><i data-lucide="check-square" class="w-4 h-4"></i></span>
+                    <span class="sidebar-label">Tasks</span>
+                </button>
+                <button onclick="navigate('managers')" data-nav="managers" class="nav-btn w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap">
+                    <span class="nav-icon-circle w-8 h-8 rounded-full flex items-center justify-center shrink-0"><i data-lucide="user-cog" class="w-4 h-4"></i></span>
+                    <span class="sidebar-label">Managers</span>
+                </button>
+                <button onclick="navigate('reports')" data-nav="reports" class="nav-btn w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap">
+                    <span class="nav-icon-circle w-8 h-8 rounded-full flex items-center justify-center shrink-0"><i data-lucide="printer" class="w-4 h-4"></i></span>
+                    <span class="sidebar-label">Reports</span>
+                </button>
+            </nav>
+
+            <!-- Sidebar Footer: Data Management -->
+            <div class="p-3 border-t border-slate-200 space-y-2">
+                <div class="sidebar-label px-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Data Backup</div>
+                <button onclick="exportJSON()" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 hover:bg-slate-100 transition-colors whitespace-nowrap">
+                    <i data-lucide="download" class="w-4 h-4 shrink-0 text-emerald-600"></i>
+                    <span class="sidebar-label">Export JSON Backup</span>
+                </button>
+                <label class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 hover:bg-blue-100/70 transition-colors cursor-pointer whitespace-nowrap">
+                    <i data-lucide="upload" class="w-4 h-4 shrink-0 text-blue-600"></i>
+                    <span class="sidebar-label">Import JSON Backup</span>
+                    <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" onchange="importJSON(event)">
+                </label>
+                <button onclick="confirmResetData()" class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors whitespace-nowrap">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4 shrink-0"></i>
+                    <span class="sidebar-label">Clear All Data</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- Top Bar (h-16 sticky white header) -->
+            <header class="sticky top-0 z-30 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 -ml-2 rounded-xl text-slate-600 hover:bg-slate-100">
+                        <i data-lucide="menu" class="w-5 h-5"></i>
+                    </button>
+                    <h1 id="pageTitle" class="text-lg sm:text-xl font-bold text-slate-900 truncate">Dashboard Overview</h1>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                    <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Local Sync
+                    </span>
+                    <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors" title="Save Full JSON Backup">
+                        <i data-lucide="download" class="w-4 h-4 text-emerald-600"></i>
+                        <span class="hidden sm:inline">Backup</span>
+                    </button>
+                    <button onclick="openTaskModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors" title="Add Task">
+                        <i data-lucide="check-square" class="w-4 h-4 text-blue-600"></i>
+                        <span class="hidden sm:inline">Add Task</span>
+                    </button>
+                    <button onclick="openMeetingModal('bulk')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 border border-blue-200 hover:bg-blue-100 text-blue-700 text-sm font-medium transition-colors" title="Bulk Add Meetings">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Bulk Add</span>
+                    </button>
+                    <button onclick="openMeetingModal('single')" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium shadow-sm transition-colors">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Add Meeting</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dynamic View Container -->
+            <main id="mainContent" class="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-5">
+                <!-- Rendered by JavaScript -->
+            </main>
+        </div>
+    </div>
+
+    <!-- Universal Modal Container -->
+    <div id="modalOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4" onclick="handleModalOverlayClick(event)">
+        <div id="modalPanel" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <!-- Modal content injected by JS -->
+        </div>
+    </div>
+
+    <!-- Toast Notification Container (Top-Right) -->
+    <div id="toastContainer" class="fixed top-20 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /* ============================================================================
+           1. CONFIGURATION & STATE MANAGEMENT (localStorage)
+        ============================================================================ */
+        const STORAGE_KEY = 'staffComplianceHub_v1';
+
+        const MEETING_TYPES = [
+            'Yearly One-to-One',
+            'Return to Work Meeting',
+            'Attendance Review Meeting',
+            '6-Week Probation Review',
+            '12-Week Probation Review'
+        ];
+
+        const TASK_PRIORITIES = ['Low', 'Medium', 'High'];
+
+        const ROLES = ['Bar', 'Kitchen', 'Cleaning', 'FOH', 'Maintenance'];
+
+        // Helper to generate ISO date string offset from today
+        function dateOffset(days) {
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Helper to add days to a given YYYY-MM-DD date string
+        function addDaysToDate(isoStr, days) {
+            if (!isoStr) return '';
+            const d = new Date(isoStr + 'T00:00:00');
+            d.setDate(d.getDate() + days);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Helper to add 1 year (12 months) to a given YYYY-MM-DD date string
+        function addOneYearToDate(isoStr) {
+            if (!isoStr) return '';
+            const d = new Date(isoStr + 'T00:00:00');
+            d.setFullYear(d.getFullYear() + 1);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Auto-populate 12-month review due date from the most recent Yearly One-to-One or 12-Week Probation Review
+        function recalculate12MonthReviewDue(staffId) {
+            const member = state.staff.find(s => s.id === staffId);
+            if (!member) return;
+
+            const staffMeetings = state.meetings.filter(m => m.staffId === staffId);
+
+            // 1. Check most recent Yearly One-to-One (prefer completedDate, fallback to dueDate)
+            const yearly = staffMeetings
+                .filter(m => m.type === 'Yearly One-to-One')
+                .map(m => ({ ...m, refDate: (m.status === 'Completed' && m.completedDate) ? m.completedDate : m.dueDate }))
+                .filter(m => m.refDate)
+                .sort((a, b) => b.refDate.localeCompare(a.refDate));
+
+            if (yearly.length > 0) {
+                member.review12MthDue = addOneYearToDate(yearly[0].refDate);
+                return;
+            }
+
+            // 2. Otherwise check most recent 12-Week Probation Review
+            const prob12 = staffMeetings
+                .filter(m => m.type === '12-Week Probation Review')
+                .map(m => ({ ...m, refDate: (m.status === 'Completed' && m.completedDate) ? m.completedDate : m.dueDate }))
+                .filter(m => m.refDate)
+                .sort((a, b) => b.refDate.localeCompare(a.refDate));
+
+            if (prob12.length > 0) {
+                member.review12MthDue = addOneYearToDate(prob12[0].refDate);
+            }
+        }
+
+        // Initial blank state ready for real data
+        function getInitialSeedData() {
+            return {
+                managers: [],
+                staff: [],
+                meetings: [],
+                tasks: []
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.staff) && Array.isArray(parsed.managers) && Array.isArray(parsed.meetings)) {
+                        if (!Array.isArray(parsed.tasks)) parsed.tasks = [];
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.warn('Could not load state from localStorage:', e);
+            }
+            return getInitialSeedData();
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Could not save state to localStorage:', e);
+            }
+        }
+
+        // Global App State & UI State
+        let state = loadState();
+        let ui = {
+            view: 'dashboard',
+            selectedStaffId: null,
+            sidebarCollapsed: false,
+            dashManagerFilter: 'all',
+            dashTypeFilter: 'all',
+            dashStatusFilter: 'all',
+            staffStatusTab: 'active',
+            staffSearch: '',
+            staffRoleFilter: 'all',
+            staffComplianceFilter: 'all',
+            mtgSearch: '',
+            mtgManagerFilter: 'all',
+            mtgTypeFilter: 'all',
+            mtgStatusFilter: 'all',
+            taskSearch: '',
+            taskManagerFilter: 'all',
+            taskPriorityFilter: 'all',
+            taskStatusFilter: 'all',
+            reportType: 'compliance',
+            reportManagerFilter: 'all'
+        };
+
+        /* ============================================================================
+           2. HELPER & COMPLIANCE CALCULATION FUNCTIONS
+        ============================================================================ */
+        function getTodayStr() {
+            return new Date().toISOString().split('T')[0];
+        }
+
+        function formatDate(isoStr) {
+            if (!isoStr) return '—';
+            const parts = isoStr.split('-');
+            if (parts.length !== 3) return isoStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        function getDaysDiff(isoStr) {
+            if (!isoStr) return null;
+            const today = new Date(getTodayStr());
+            const target = new Date(isoStr);
+            return Math.round((target - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function getMeetingStatusBadge(meeting) {
+            if (meeting.status === 'Completed') {
+                return { label: 'Completed', key: 'Completed', classes: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20' };
+            }
+            const diff = getDaysDiff(meeting.dueDate);
+            if (diff < 0) {
+                return { label: `Overdue (${Math.abs(diff)}d)`, key: 'Overdue', classes: 'bg-rose-50 text-rose-700 ring-rose-600/20' };
+            }
+            if (diff <= 14) {
+                return { label: diff === 0 ? 'Due Today' : `Due in ${diff}d`, key: 'Due Soon', classes: 'bg-amber-50 text-amber-700 ring-amber-600/20' };
+            }
+            return { label: 'Scheduled', key: 'Scheduled', classes: 'bg-sky-50 text-sky-700 ring-sky-600/20' };
+        }
+
+        function getStaffCompliance(member) {
+            const checks = [
+                { key: 'portw', label: 'PORTW', val: member.portw || 'NO' },
+                { key: 'contract', label: 'Employment Contract', val: member.contract || 'NO' },
+                { key: 'interviewPaperwork', label: 'Interview Paperwork', val: member.interviewPaperwork || 'NO' },
+                { key: 'induction', label: 'Induction Paperwork', val: member.induction || 'NO' },
+                { key: 'kitchenEquipment', label: 'Kitchen Equipment Checklist', val: member.kitchenEquipment || 'N/A' },
+                { key: 'sicknessFileGdpr', label: 'Sickness File - GDPR', val: member.sicknessFileGdpr || 'NO' },
+                { key: 'review6WkCompleted', label: '6 Week Review Completed', val: member.review6WkCompleted || 'NO' },
+                { key: 'review12WkCompleted', label: '12 Week Review Completed', val: member.review12WkCompleted || 'NO' }
+            ];
+            // Only count YES / NO items toward compliance percentage (N/A is excluded)
+            const applicable = checks.filter(c => c.val !== 'N/A');
+            const passed = applicable.filter(c => c.val === 'YES').length;
+            const missing = applicable.filter(c => c.val !== 'YES').map(c => c.label);
+            const pct = applicable.length ? Math.round((passed / applicable.length) * 100) : 100;
+            return { passed, total: applicable.length, pct, missing, isCompliant: missing.length === 0 };
+        }
+
+        function getManagerName(managerId) {
+            const m = state.managers.find(x => x.id === managerId);
+            return m ? m.name : 'Unassigned';
+        }
+
+        function getStaffName(staffId) {
+            const s = state.staff.find(x => x.id === staffId);
+            return s ? s.name : 'Unknown Staff';
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /* ============================================================================
+           3. NAVIGATION & LAYOUT
+        ============================================================================ */
+        function navigate(view, staffId = null) {
+            ui.view = view;
+            if (staffId) ui.selectedStaffId = staffId;
+            toggleMobileSidebar(false);
+            render();
+        }
+
+        function toggleMobileSidebar(open) {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('mobileBackdrop');
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function toggleSidebarCollapse() {
+            ui.sidebarCollapsed = !ui.sidebarCollapsed;
+            const sidebar = document.getElementById('sidebar');
+            const labels = document.querySelectorAll('.sidebar-label');
+            const icon = document.getElementById('collapseIcon');
+            if (ui.sidebarCollapsed) {
+                sidebar.classList.remove('w-[224px]');
+                sidebar.classList.add('w-[68px]');
+                labels.forEach(el => el.classList.add('hidden'));
+                icon.setAttribute('data-lucide', 'chevrons-right');
+            } else {
+                sidebar.classList.remove('w-[68px]');
+                sidebar.classList.add('w-[224px]');
+                labels.forEach(el => el.classList.remove('hidden'));
+                icon.setAttribute('data-lucide', 'chevrons-left');
+            }
+            lucide.createIcons();
+        }
+
+        function updateNavActiveState() {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const target = btn.getAttribute('data-nav');
+                const iconCircle = btn.querySelector('.nav-icon-circle');
+                const active = (ui.view === target) || (ui.view === 'profile' && target === 'staff');
+                if (active) {
+                    btn.className = 'nav-btn w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap bg-blue-600 text-white shadow-sm';
+                    if (iconCircle) iconCircle.className = 'nav-icon-circle w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-white/20 text-white';
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap text-slate-700 hover:bg-slate-50';
+                    if (iconCircle) iconCircle.className = 'nav-icon-circle w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-blue-50 text-blue-600';
+                }
+            });
+        }
+
+        /* ============================================================================
+           4. RENDER ROUTER
+        ============================================================================ */
+        function render() {
+            updateNavActiveState();
+            const main = document.getElementById('mainContent');
+            const title = document.getElementById('pageTitle');
+
+            if (ui.view === 'dashboard') {
+                title.textContent = 'Dashboard Overview';
+                main.innerHTML = renderDashboard();
+            } else if (ui.view === 'staff') {
+                title.textContent = 'Staff Directory';
+                main.innerHTML = renderStaffDirectory();
+            } else if (ui.view === 'profile') {
+                const member = state.staff.find(s => s.id === ui.selectedStaffId);
+                if (!member) {
+                    ui.view = 'staff';
+                    return render();
+                }
+                title.textContent = `Profile · ${member.name}`;
+                main.innerHTML = renderStaffProfile(member);
+            } else if (ui.view === 'meetings') {
+                title.textContent = 'Meetings & Bulk Add';
+                main.innerHTML = renderMeetingsView();
+            } else if (ui.view === 'tasks') {
+                title.textContent = 'Tasks';
+                main.innerHTML = renderTasksView();
+            } else if (ui.view === 'managers') {
+                title.textContent = 'Managers Directory';
+                main.innerHTML = renderManagersView();
+            } else if (ui.view === 'reports') {
+                title.textContent = 'Printable Reports';
+                main.innerHTML = renderReportsView();
+            }
+
+            lucide.createIcons();
+        }
+
+        /* ============================================================================
+           5. VIEW: DASHBOARD
+        ============================================================================ */
+        function renderDashboard() {
+            const activeStaff = state.staff.filter(s => s.status !== 'archived');
+            const complianceStats = activeStaff.map(s => getStaffCompliance(s));
+            const compliantCount = complianceStats.filter(c => c.isCompliant).length;
+            const overallPct = activeStaff.length ? Math.round((compliantCount / activeStaff.length) * 100) : 100;
+
+            const openMeetings = state.meetings.filter(m => m.status !== 'Completed');
+            const overdueMeetings = openMeetings.filter(m => getDaysDiff(m.dueDate) < 0);
+            const dueSoonMeetings = openMeetings.filter(m => {
+                const d = getDaysDiff(m.dueDate);
+                return d !== null && d >= 0 && d <= 14;
+            });
+            const openTasks = (state.tasks || []).filter(t => t.status !== 'Completed');
+
+            const filteredMeetings = state.meetings.filter(m => {
+                if (m.status === 'Completed') return false;
+                if (ui.dashManagerFilter !== 'all' && m.managerId !== ui.dashManagerFilter) return false;
+                if (ui.dashTypeFilter !== 'all' && m.type !== ui.dashTypeFilter) return false;
+                if (ui.dashStatusFilter !== 'all') {
+                    const b = getMeetingStatusBadge(m);
+                    if (b.key !== ui.dashStatusFilter) return false;
+                }
+                return true;
+            }).sort((a, b) => {
+                return (a.dueDate || '').localeCompare(b.dueDate || '');
+            }).slice(0, 8);
+
+            return `
+                <div class="space-y-6">
+                    <!-- KPI Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">File Compliance</span>
+                                <div class="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="shield-check" class="w-4 h-4"></i></div>
+                            </div>
+                            <div class="mt-2.5 flex items-baseline gap-2">
+                                <span class="text-2xl font-bold tabular-nums text-slate-900">${overallPct}%</span>
+                                <span class="text-xs text-slate-500 tabular-nums">${compliantCount}/${activeStaff.length} staff</span>
+                            </div>
+                            <div class="mt-2.5 w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-blue-600 rounded-full" style="width: ${overallPct}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Overdue Meetings</span>
+                                <div class="w-8 h-8 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="alert-circle" class="w-4 h-4"></i></div>
+                            </div>
+                            <div class="mt-2.5 flex items-baseline gap-2">
+                                <span class="text-2xl font-bold tabular-nums ${overdueMeetings.length ? 'text-rose-600' : 'text-slate-900'}">${overdueMeetings.length}</span>
+                                <span class="text-xs text-slate-500">need attention</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Due Within 14 Days</span>
+                                <div class="w-8 h-8 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="clock" class="w-4 h-4"></i></div>
+                            </div>
+                            <div class="mt-2.5 flex items-baseline gap-2">
+                                <span class="text-2xl font-bold tabular-nums text-slate-900">${dueSoonMeetings.length}</span>
+                                <span class="text-xs text-slate-500">upcoming</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Open Tasks</span>
+                                <div class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="check-square" class="w-4 h-4"></i></div>
+                            </div>
+                            <div class="mt-2.5 flex items-baseline gap-2">
+                                <span class="text-2xl font-bold tabular-nums text-slate-900">${openTasks.length}</span>
+                                <span class="text-xs text-slate-500">active tasks</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Open Meetings by Manager -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="text-sm font-bold text-slate-900">Open Meetings by Manager</h2>
+                            <button onclick="navigate('meetings')" class="text-xs font-semibold text-blue-600 hover:underline">View All</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            ${state.managers.length ? state.managers.map(mgr => {
+                                const mgrOpen = openMeetings.filter(m => m.managerId === mgr.id);
+                                const mgrOverdue = mgrOpen.filter(m => getDaysDiff(m.dueDate) < 0).length;
+                                const mgrDueToday = mgrOpen.filter(m => getDaysDiff(m.dueDate) === 0).length;
+
+                                let cardClasses = 'border-slate-200 bg-white hover:border-blue-300 hover:bg-blue-50/40';
+                                let statusHtml = `<span class="text-slate-400 font-medium">No actions</span>`;
+                                if (mgrOverdue > 0) {
+                                    cardClasses = 'border-rose-300 bg-rose-50 hover:bg-rose-100/70';
+                                    statusHtml = `<span class="text-rose-700 font-semibold tabular-nums">${mgrOverdue} overdue</span>`;
+                                } else if (mgrDueToday > 0) {
+                                    cardClasses = 'border-amber-300 bg-amber-50 hover:bg-amber-100/70';
+                                    statusHtml = `<span class="text-amber-700 font-semibold tabular-nums">${mgrDueToday} due today</span>`;
+                                } else if (mgrOpen.length > 0) {
+                                    cardClasses = 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100/70';
+                                    statusHtml = `<span class="text-emerald-700 font-semibold">On track</span>`;
+                                }
+
+                                return `
+                                    <button onclick="ui.mtgManagerFilter='${mgr.id}'; navigate('meetings');" class="text-left p-3.5 rounded-xl border ${cardClasses} transition-colors">
+                                        <div class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(mgr.name)}</div>
+                                        <div class="mt-1 flex items-center justify-between text-xs">
+                                            <span class="text-slate-700 tabular-nums">${mgrOpen.length} open</span>
+                                            ${statusHtml}
+                                        </div>
+                                    </button>
+                                `;
+                            }).join('') : `<div class="col-span-full text-xs text-slate-500">No managers added yet. Add managers in the Managers tab to track assigned meetings.</div>`}
+                        </div>
+                    </div>
+
+                    <!-- Open Tasks by Manager -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="text-sm font-bold text-slate-900">Open Tasks by Manager</h2>
+                            <button onclick="navigate('tasks')" class="text-xs font-semibold text-blue-600 hover:underline">View All</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            ${state.managers.length ? state.managers.map(mgr => {
+                                const mgrTasks = openTasks.filter(t => t.managerId === mgr.id);
+                                const mgrOverdue = mgrTasks.filter(t => getDaysDiff(t.dueDate) < 0).length;
+                                const mgrDueToday = mgrTasks.filter(t => getDaysDiff(t.dueDate) === 0).length;
+                                const mgrNew = mgrTasks.filter(t => t.isNew).length;
+
+                                let cardClasses = 'border-slate-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/40';
+                                let statusHtml = `<span class="text-slate-400 font-medium">No actions</span>`;
+                                if (mgrOverdue > 0) {
+                                    cardClasses = 'border-rose-300 bg-rose-50 hover:bg-rose-100/70';
+                                    statusHtml = `<span class="text-rose-700 font-semibold tabular-nums">${mgrOverdue} overdue</span>`;
+                                } else if (mgrDueToday > 0) {
+                                    cardClasses = 'border-amber-300 bg-amber-50 hover:bg-amber-100/70';
+                                    statusHtml = `<span class="text-amber-700 font-semibold tabular-nums">${mgrDueToday} due today</span>`;
+                                } else if (mgrTasks.length > 0) {
+                                    cardClasses = 'border-emerald-300 bg-emerald-50 hover:bg-emerald-100/70';
+                                    statusHtml = `<span class="text-emerald-700 font-semibold">On track</span>`;
+                                }
+
+                                return `
+                                    <button onclick="ui.taskManagerFilter='${mgr.id}'; navigate('tasks');" class="text-left p-3.5 rounded-xl border ${cardClasses} transition-colors">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(mgr.name)}</div>
+                                            ${mgrNew > 0 ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white shrink-0 tabular-nums">${mgrNew} NEW</span>` : ''}
+                                        </div>
+                                        <div class="mt-1 flex items-center justify-between text-xs">
+                                            <span class="text-slate-700 tabular-nums">${mgrTasks.length} open</span>
+                                            ${statusHtml}
+                                        </div>
+                                    </button>
+                                `;
+                            }).join('') : `<div class="col-span-full text-xs text-slate-500">No managers added yet.</div>`}
+                        </div>
+                    </div>
+
+                    <!-- Upcoming & Due Meetings -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                            <h2 class="text-base font-bold text-slate-900">Upcoming & Due Meetings</h2>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <select onchange="ui.dashManagerFilter = this.value; render();" class="text-xs rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-slate-700">
+                                    <option value="all" ${ui.dashManagerFilter === 'all' ? 'selected' : ''}>All Managers</option>
+                                    ${state.managers.map(m => `<option value="${m.id}" ${ui.dashManagerFilter === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
+                                </select>
+                                <select onchange="ui.dashTypeFilter = this.value; render();" class="text-xs rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-slate-700">
+                                    <option value="all" ${ui.dashTypeFilter === 'all' ? 'selected' : ''}>All Types</option>
+                                    ${MEETING_TYPES.map(t => `<option value="${escapeHtml(t)}" ${ui.dashTypeFilter === t ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}
+                                </select>
+                                <select onchange="ui.dashStatusFilter = this.value; render();" class="text-xs rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-slate-700">
+                                    <option value="all" ${ui.dashStatusFilter === 'all' ? 'selected' : ''}>All Statuses</option>
+                                    <option value="Overdue" ${ui.dashStatusFilter === 'Overdue' ? 'selected' : ''}>Overdue</option>
+                                    <option value="Due Soon" ${ui.dashStatusFilter === 'Due Soon' ? 'selected' : ''}>Due Soon</option>
+                                    <option value="Scheduled" ${ui.dashStatusFilter === 'Scheduled' ? 'selected' : ''}>Scheduled</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                                        <th class="py-3 px-4">Staff Member</th>
+                                        <th class="py-3 px-4">Meeting Type</th>
+                                        <th class="py-3 px-4">Due Date</th>
+                                        <th class="py-3 px-4">Manager</th>
+                                        <th class="py-3 px-4">Status</th>
+                                        <th class="py-3 px-4 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-sm">
+                                    ${filteredMeetings.length ? filteredMeetings.map(m => {
+                                        const badge = getMeetingStatusBadge(m);
+                                        return `
+                                            <tr class="hover:bg-slate-50/80 transition-colors">
+                                                <td class="py-3 px-4 font-medium text-slate-900">
+                                                    <button onclick="navigate('profile', '${m.staffId}')" class="hover:text-blue-600 hover:underline">${escapeHtml(getStaffName(m.staffId))}</button>
+                                                </td>
+                                                <td class="py-3 px-4 text-slate-700">${escapeHtml(m.type)}</td>
+                                                <td class="py-3 px-4 text-slate-600 whitespace-nowrap tabular-nums">${formatDate(m.dueDate)}</td>
+                                                <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${escapeHtml(getManagerName(m.managerId))}</td>
+                                                <td class="py-3 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${badge.classes}">${badge.label}</span></td>
+                                                <td class="py-3 px-4 text-right whitespace-nowrap">
+                                                    <button onclick="toggleMeetingComplete('${m.id}')" class="px-2 py-1 rounded-lg text-xs font-medium ${m.status === 'Completed' ? 'text-slate-500 hover:bg-slate-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">${m.status === 'Completed' ? 'Reopen' : 'Complete'}</button>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('') : `
+                                        <tr><td colspan="6" class="py-8 text-center text-sm text-slate-500">No upcoming or due meetings match the current filters.</td></tr>
+                                    `}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ============================================================================
+           6. VIEW: STAFF DIRECTORY
+        ============================================================================ */
+        function renderStaffDirectory() {
+            const isArchivedTab = ui.staffStatusTab === 'archived';
+            const activeCount = state.staff.filter(s => s.status !== 'archived').length;
+            const archivedCount = state.staff.filter(s => s.status === 'archived').length;
+
+            const q = ui.staffSearch.trim().toLowerCase();
+            const filtered = state.staff.filter(s => {
+                const isArchived = s.status === 'archived';
+                if (isArchivedTab && !isArchived) return false;
+                if (!isArchivedTab && isArchived) return false;
+                if (q && !(s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q) || (s.role || '').toLowerCase().includes(q))) {
+                    return false;
+                }
+                if (ui.staffRoleFilter !== 'all' && s.role !== ui.staffRoleFilter) return false;
+                if (!isArchivedTab && ui.staffComplianceFilter !== 'all') {
+                    const comp = getStaffCompliance(s);
+                    if (ui.staffComplianceFilter === 'compliant' && !comp.isCompliant) return false;
+                    if (ui.staffComplianceFilter === 'non-compliant' && comp.isCompliant) return false;
+                }
+                return true;
+            }).sort((a, b) => a.name.localeCompare(b.name));
+
+            return `
+                <div class="space-y-4">
+                    <!-- Top Tabs & Actions -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="inline-flex bg-white border border-slate-200 rounded-xl p-1 shadow-sm w-fit">
+                            <button onclick="ui.staffStatusTab = 'active'; render();" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${!isArchivedTab ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}">
+                                Active Staff (${activeCount})
+                            </button>
+                            <button onclick="ui.staffStatusTab = 'archived'; render();" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${isArchivedTab ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}">
+                                Archived / Leavers (${archivedCount})
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="exportStaffExcel()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-sm transition-colors">
+                                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Export Excel
+                            </button>
+                            <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold shadow-sm transition-colors cursor-pointer">
+                                <i data-lucide="upload" class="w-4 h-4 text-blue-600"></i> Import Excel
+                                <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="importStaffExcel(event)">
+                            </label>
+                            <button onclick="openAddEditStaffModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors">
+                                <i data-lucide="user-plus" class="w-4 h-4"></i> Add Staff
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filters & Table -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center gap-2.5">
+                            <div class="relative flex-1 min-w-[200px] max-w-xs">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" value="${escapeHtml(ui.staffSearch)}" oninput="ui.staffSearch = this.value; render();" placeholder="Search name, ID, or role..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <select onchange="ui.staffRoleFilter = this.value; render();" class="text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">
+                                <option value="all" ${ui.staffRoleFilter === 'all' ? 'selected' : ''}>All Roles</option>
+                                ${ROLES.map(r => `<option value="${r}" ${ui.staffRoleFilter === r ? 'selected' : ''}>${r}</option>`).join('')}
+                            </select>
+                            ${!isArchivedTab ? `
+                                <select onchange="ui.staffComplianceFilter = this.value; render();" class="text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">
+                                    <option value="all" ${ui.staffComplianceFilter === 'all' ? 'selected' : ''}>All Compliance</option>
+                                    <option value="compliant" ${ui.staffComplianceFilter === 'compliant' ? 'selected' : ''}>100% Compliant</option>
+                                    <option value="non-compliant" ${ui.staffComplianceFilter === 'non-compliant' ? 'selected' : ''}>Missing Items</option>
+                                </select>
+                            ` : ''}
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                                        <th class="py-3 px-4">ID</th>
+                                        <th class="py-3 px-4">Name</th>
+                                        <th class="py-3 px-4">Role</th>
+                                        ${isArchivedTab ? `
+                                            <th class="py-3 px-4">Leaving Date</th>
+                                            <th class="py-3 px-4">Reason</th>
+                                        ` : `
+                                            <th class="py-3 px-4">Start Date</th>
+                                            <th class="py-3 px-4">Compliance</th>
+                                            <th class="py-3 px-4">12-Mth Due</th>
+                                        `}
+                                        <th class="py-3 px-4 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-sm">
+                                    ${filtered.length ? filtered.map(s => {
+                                        const comp = getStaffCompliance(s);
+                                        return `
+                                            <tr class="hover:bg-slate-50/80 transition-colors">
+                                                <td class="py-3 px-4 text-slate-500 tabular-nums whitespace-nowrap">${escapeHtml(s.id)}</td>
+                                                <td class="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">
+                                                    <button onclick="navigate('profile', '${s.id}')" class="hover:text-blue-600 hover:underline">${escapeHtml(s.name)}</button>
+                                                </td>
+                                                <td class="py-3 px-4 whitespace-nowrap">
+                                                    <span class="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">${escapeHtml(s.role)}</span>
+                                                </td>
+                                                ${isArchivedTab ? `
+                                                    <td class="py-3 px-4 text-slate-600 tabular-nums whitespace-nowrap">${formatDate(s.leaveDate)}</td>
+                                                    <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${escapeHtml(s.leaveReason || '—')}</td>
+                                                ` : `
+                                                    <td class="py-3 px-4 text-slate-600 tabular-nums whitespace-nowrap">${formatDate(s.startDate)}</td>
+                                                    <td class="py-3 px-4 whitespace-nowrap">
+                                                        <div class="flex items-center gap-2">
+                                                            <span class="text-xs font-semibold tabular-nums ${comp.isCompliant ? 'text-emerald-700' : 'text-amber-700'}">${comp.pct}%</span>
+                                                            <div class="w-16 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                                                <div class="h-full rounded-full ${comp.isCompliant ? 'bg-emerald-500' : 'bg-amber-500'}" style="width: ${comp.pct}%"></div>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td class="py-3 px-4 text-slate-600 tabular-nums whitespace-nowrap">${formatDate(s.review12MthDue)}</td>
+                                                `}
+                                                <td class="py-3 px-4 text-right whitespace-nowrap">
+                                                    <div class="inline-flex items-center gap-1">
+                                                        <button onclick="navigate('profile', '${s.id}')" class="px-2 py-1 rounded-lg text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100">Profile</button>
+                                                        <button onclick="openAddEditStaffModal('${s.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50" title="Edit Details"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                                        ${isArchivedTab ? `
+                                                            <button onclick="restoreStaff('${s.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50" title="Restore to Active"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i></button>
+                                                        ` : `
+                                                            <button onclick="openArchiveStaffModal('${s.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50" title="Archive / Mark as Leaver"><i data-lucide="archive" class="w-3.5 h-3.5"></i></button>
+                                                        `}
+                                                        <button onclick="openDeleteStaffModal('${s.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Delete Permanently"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('') : `
+                                        <tr><td colspan="7" class="py-10 text-center text-sm text-slate-500">No ${isArchivedTab ? 'archived' : 'active'} staff members found.</td></tr>
+                                    `}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ============================================================================
+           9B. VIEW: PRINTABLE REPORTS (A4)
+        ============================================================================ */
+        function renderReportsView() {
+            const activeStaff = state.staff.filter(s => s.status !== 'archived');
+            const openMeetings = state.meetings
+                .filter(m => m.status !== 'Completed' && (ui.reportManagerFilter === 'all' || m.managerId === ui.reportManagerFilter))
+                .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+            const openTasks = (state.tasks || [])
+                .filter(t => t.status !== 'Completed' && (ui.reportManagerFilter === 'all' || t.managerId === ui.reportManagerFilter))
+                .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+
+            let reportTitle = 'Staff File Compliance Audit';
+            let reportBody = '';
+
+            if (ui.reportType === 'compliance') {
+                reportTitle = 'Staff File Compliance Audit Report';
+                const totalCompliant = activeStaff.filter(s => getStaffCompliance(s).isCompliant).length;
+                const avgPct = activeStaff.length ? Math.round((totalCompliant / activeStaff.length) * 100) : 100;
+                reportBody = `
+                    <div class="grid grid-cols-3 gap-3 mb-5">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Active Staff</div>
+                            <div class="text-xl font-bold tabular-nums text-slate-900 mt-0.5">${activeStaff.length}</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">100% Compliant</div>
+                            <div class="text-xl font-bold tabular-nums text-emerald-700 mt-0.5">${totalCompliant}</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Overall Compliance</div>
+                            <div class="text-xl font-bold tabular-nums text-blue-700 mt-0.5">${avgPct}%</div>
+                        </div>
+                    </div>
+                    <table class="w-full text-left border-collapse border border-slate-200 text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-600 border-b border-slate-200">
+                                <th class="py-2.5 px-3 border-r border-slate-200">ID</th>
+                                <th class="py-2.5 px-3 border-r border-slate-200">Name</th>
+                                <th class="py-2.5 px-3 border-r border-slate-200">Role</th>
+                                <th class="py-2.5 px-3 border-r border-slate-200 text-right">Score</th>
+                                <th class="py-2.5 px-3 border-r border-slate-200">Missing Items</th>
+                                <th class="py-2.5 px-3">12-Mth Due</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            ${activeStaff.length ? activeStaff.map(s => {
+                                const c = getStaffCompliance(s);
+                                return `
+                                    <tr>
+                                        <td class="py-2 px-3 border-r border-slate-200 tabular-nums text-slate-600">${escapeHtml(s.id)}</td>
+                                        <td class="py-2 px-3 border-r border-slate-200 font-semibold text-slate-900">${escapeHtml(s.name)}</td>
+                                        <td class="py-2 px-3 border-r border-slate-200 text-slate-700">${escapeHtml(s.role)}</td>
+                                        <td class="py-2 px-3 border-r border-slate-200 text-right tabular-nums font-semibold ${c.isCompliant ? 'text-emerald-700' : 'text-amber-700'}">${c.pct}%</td>
+                                        <td class="py-2 px-3 border-r border-slate-200 text-slate-600">${c.missing.length ? escapeHtml(c.missing.join(', ')) : '<span class="text-emerald-700 font-medium">None</span>'}</td>
+                                        <td class="py-2 px-3 tabular-nums text-slate-600 whitespace-nowrap">${formatDate(s.review12MthDue)}</td>
+                                    </tr>
+                                `;
+                            }).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-500">No active staff records found.</td></tr>`}
+                        </tbody>
+                    </table>
+                `;
+            } else if (ui.reportType === 'meetings') {
+                reportTitle = 'Open & Overdue Meetings Report';
+                reportBody = `
+                    <table class="w-full text-left border-collapse border border-slate-200 text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-600 border-b border-slate-200">
+                                <th class="py-2.5 px-3 border-r border-slate-200">Staff Member</th>
+                                <th class="py-2.5 px-3 border-r border-slate-200">Meeting Type</th>
+                                <th class="py-2.5 px-3 border-r border-slate-200">Due Date</th>
+                                <th class="py-2.5 px-3 border-r border-slate-200">Manager</th>
+                                <th class="py-2.5 px-3 border-r border-slate-200">Status</th>
+                                <th class="py-2.5 px-3">Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            ${openMeetings.length ? openMeetings.map(m => {
+                                const b = getMeetingStatusBadge(m);
+                                return `
+                                    <tr>
+                                        <td class="py-2 px-3 border-r border-slate-200 font-semibold text-slate-900">${escapeHtml(getStaffName(m.staffId))}</td>
+                                        <td class="py-2 px-3 border-r border-slate-200 text-slate-700">${escapeHtml(m.type)}</td>
+                                        <td class="py-2 px-3 border-r border-slate-200 tabular-nums text-slate-600 whitespace-nowrap">${formatDate(m.dueDate)}</td>
+                                        <td class="py-2 px-3 border-r border-slate-200 text-slate-600">${escapeHtml(getManagerName(m.managerId))}</td>
+                                        <td class="py-2 px-3 border-r border-slate-200 font-medium text-slate-700 whitespace-nowrap">${b.label}</td>
+                                        <td class="py-2 px-3 text-slate-500">${escapeHtml(m.notes || '—')}</td>
+                                    </tr>
+                                `;
+                            }).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-500">No open meetings match the selected filter.</td></tr>`}
+                        </tbody>
+                    </table>
+                `;
+            } else {
+                reportTitle = 'Open Tasks Action Report';
+                reportBody = `
+                    <table class="w-full text-left border-collapse border border-slate-200 text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-600 border-b border-slate-200">
+                                <th class="py-2.5 px-3 border-r border-slate-200">Task</th>
+                                <th class="py-2.5 px-3 border-r border-slate-200">Staff Member</th>
+                                <th class="py-2.5 px-3 border-r border-slate-200">Priority</th>
+                                <th class="py-2.5 px-3 border-r border-slate-200">Due Date</th>
+                                <th class="py-2.5 px-3 border-r border-slate-200">Manager</th>
+                                <th class="py-2.5 px-3">Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            ${openTasks.length ? openTasks.map(t => `
+                                <tr>
+                                    <td class="py-2 px-3 border-r border-slate-200 font-semibold text-slate-900">${escapeHtml(t.title)}</td>
+                                    <td class="py-2 px-3 border-r border-slate-200 text-slate-700">${t.staffId ? escapeHtml(getStaffName(t.staffId)) : 'General'}</td>
+                                    <td class="py-2 px-3 border-r border-slate-200 font-medium text-slate-700">${escapeHtml(t.priority)}</td>
+                                    <td class="py-2 px-3 border-r border-slate-200 tabular-nums text-slate-600 whitespace-nowrap">${formatDate(t.dueDate)}</td>
+                                    <td class="py-2 px-3 border-r border-slate-200 text-slate-600">${escapeHtml(getManagerName(t.managerId))}</td>
+                                    <td class="py-2 px-3 text-slate-500">${escapeHtml(t.notes || '—')}</td>
+                                </tr>
+                            `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-500">No open tasks match the selected filter.</td></tr>`}
+                        </tbody>
+                    </table>
+                `;
+            }
+
+            return `
+                <div class="space-y-4">
+                    <!-- Report Controls (hidden when printing) -->
+                    <div class="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="ui.reportType = 'compliance'; render();" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${ui.reportType === 'compliance' ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">Compliance Audit</button>
+                            <button onclick="ui.reportType = 'meetings'; render();" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${ui.reportType === 'meetings' ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">Open Meetings</button>
+                            <button onclick="ui.reportType = 'tasks'; render();" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${ui.reportType === 'tasks' ? 'bg-blue-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">Open Tasks</button>
+                            ${ui.reportType !== 'compliance' ? `
+                                <select onchange="ui.reportManagerFilter = this.value; render();" class="ml-1 text-xs rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-slate-700">
+                                    <option value="all" ${ui.reportManagerFilter === 'all' ? 'selected' : ''}>All Managers</option>
+                                    ${state.managers.map(m => `<option value="${m.id}" ${ui.reportManagerFilter === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
+                                </select>
+                            ` : ''}
+                        </div>
+                        <button onclick="printCurrentView()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm transition-colors">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Print / Save as PDF
+                        </button>
+                    </div>
+
+                    <!-- Printable A4 Sheet -->
+                    <div class="print-sheet bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+                        <div class="flex items-start justify-between border-b border-slate-200 pb-4 mb-5">
+                            <div>
+                                <div class="text-[11px] font-semibold uppercase tracking-wider text-blue-600">Staff Compliance & Reviews Hub</div>
+                                <h2 class="text-xl font-bold text-slate-900 mt-0.5">${escapeHtml(reportTitle)}</h2>
+                            </div>
+                            <div class="text-right text-xs text-slate-500">
+                                <div>Generated: <strong class="text-slate-700 tabular-nums">${formatDate(getTodayStr())}</strong></div>
+                                ${ui.reportType !== 'compliance' && ui.reportManagerFilter !== 'all' ? `<div class="mt-0.5">Manager: <strong class="text-slate-700">${escapeHtml(getManagerName(ui.reportManagerFilter))}</strong></div>` : ''}
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            ${reportBody}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ============================================================================
+           7. VIEW: STAFF PROFILE
+        ============================================================================ */
+        function updateChecklistField(staffId, field, value) {
+            const member = state.staff.find(s => s.id === staffId);
+            if (!member) return;
+            member[field] = value;
+            saveState();
+            render();
+        }
+
+        function renderStaffProfile(member) {
+            const comp = getStaffCompliance(member);
+            const staffMeetings = state.meetings
+                .filter(m => m.staffId === member.id)
+                .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+
+            const checklistFields = [
+                { key: 'portw', label: 'PORTW' },
+                { key: 'contract', label: 'Employment Contract' },
+                { key: 'interviewPaperwork', label: 'Interview Paperwork' },
+                { key: 'induction', label: 'Induction Paperwork' },
+                { key: 'kitchenEquipment', label: 'Kitchen Equipment Checklist' },
+                { key: 'sicknessFileGdpr', label: 'Sickness File - GDPR' },
+                { key: 'review6WkCompleted', label: '6 Week Review Completed' },
+                { key: 'review12WkCompleted', label: '12 Week Review Completed' }
+            ];
+
+            return `
+                <div class="space-y-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <button onclick="navigate('staff')" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to Staff Directory
+                        </button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button onclick="openAddEditStaffModal('${member.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit Details
+                            </button>
+                            ${member.status === 'archived' ? `
+                                <button onclick="restoreStaff('${member.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+                                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Restore to Active
+                                </button>
+                            ` : `
+                                <button onclick="openArchiveStaffModal('${member.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-800 text-xs font-semibold">
+                                    <i data-lucide="archive" class="w-3.5 h-3.5"></i> Archive / Mark as Leaver
+                                </button>
+                            `}
+                            <button onclick="openDeleteStaffModal('${member.id}', true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-semibold">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+                            </button>
+                        </div>
+                    </div>
+
+                    ${member.status === 'archived' ? `
+                        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-amber-900">
+                            <div><strong>Archived / Leaver</strong> — Left on ${formatDate(member.leaveDate)} (${escapeHtml(member.leaveReason || 'N/A')})${member.leaveNotes ? ` · ${escapeHtml(member.leaveNotes)}` : ''}</div>
+                        </div>
+                    ` : ''}
+
+                    <!-- Profile Header Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2.5">
+                                <h2 class="text-xl font-bold text-slate-900">${escapeHtml(member.name)}</h2>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">${escapeHtml(member.role)}</span>
+                            </div>
+                            <div class="text-sm text-slate-500 mt-1">
+                                Employee ID: <strong>${escapeHtml(member.id)}</strong>
+                                ${member.startDate ? ` · Start Date: <strong>${formatDate(member.startDate)}</strong>` : ''}
+                                · Pay Rate: <strong>£${Number(member.payRate || 0).toFixed(2)}/hr</strong>
+                                · GMH: <strong>${member.gmh} hrs</strong>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                            <div class="text-right">
+                                <div class="text-xs uppercase font-semibold tracking-wider text-slate-500">12-Mth Review Due</div>
+                                <div class="text-sm font-bold text-slate-900">${formatDate(member.review12MthDue)}</div>
+                            </div>
+                            <div class="w-px h-10 bg-slate-200"></div>
+                            <div class="text-right">
+                                <div class="text-xs uppercase font-semibold tracking-wider text-slate-500">Compliance</div>
+                                <div class="text-lg font-bold ${comp.isCompliant ? 'text-emerald-600' : 'text-amber-600'}">${comp.pct}% (${comp.passed}/${comp.total})</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Compliance Checklist -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+                        <h3 class="text-base font-bold text-slate-900 mb-4">File Compliance Checklist</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            ${checklistFields.map(f => {
+                                const val = member[f.key] || (f.key === 'kitchenEquipment' ? 'N/A' : 'NO');
+                                const isReviewField = f.key === 'review6WkCompleted' || f.key === 'review12WkCompleted';
+                                const selectColor = val === 'YES'
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                    : val === 'Scheduled'
+                                        ? 'bg-sky-50 text-sky-700 border-sky-200'
+                                        : val === 'NO'
+                                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                            : 'bg-white text-slate-600';
+                                return `
+                                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-2">
+                                        <span class="text-xs font-semibold text-slate-800">${escapeHtml(f.label)}</span>
+                                        <select onchange="updateChecklistField('${member.id}', '${f.key}', this.value)" class="text-xs font-semibold rounded-lg border border-slate-200 px-2 py-1 ${selectColor}">
+                                            <option value="YES" ${val === 'YES' ? 'selected' : ''}>YES</option>
+                                            <option value="NO" ${val === 'NO' ? 'selected' : ''}>NO</option>
+                                            ${isReviewField ? `<option value="Scheduled" ${val === 'Scheduled' ? 'selected' : ''}>Scheduled</option>` : ''}
+                                            <option value="N/A" ${val === 'N/A' ? 'selected' : ''}>N/A</option>
+                                        </select>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Staff Meetings History -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+                            <h3 class="text-base font-bold text-slate-900">Scheduled & Past Meetings</h3>
+                            <button onclick="openMeetingModal('single', '${member.id}')" class="text-xs font-semibold text-indigo-600 hover:underline">+ Schedule Meeting</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                                        <th class="py-3 px-4">Type</th>
+                                        <th class="py-3 px-4">Due Date</th>
+                                        <th class="py-3 px-4">Manager</th>
+                                        <th class="py-3 px-4">Status</th>
+                                        <th class="py-3 px-4 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-sm">
+                                    ${staffMeetings.length ? staffMeetings.map(m => {
+                                        const badge = getMeetingStatusBadge(m);
+                                        return `
+                                            <tr class="hover:bg-slate-50/80">
+                                                <td class="py-3 px-4">
+                                                    <div class="font-medium text-slate-900">${escapeHtml(m.type)}</div>
+                                                    ${m.notes ? `<div class="text-xs text-slate-500">${escapeHtml(m.notes)}</div>` : ''}
+                                                </td>
+                                                <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${formatDate(m.dueDate)}</td>
+                                                <td class="py-3 px-4 text-slate-600 whitespace-nowrap">
+                                                    ${!m.managerId ? `
+                                                        <select onchange="assignMeetingManager('${m.id}', this.value)" class="text-xs rounded-lg border border-amber-200 bg-amber-50 text-amber-800 px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                                            <option value="" selected>Unassigned</option>
+                                                            ${state.managers.map(mgr => `<option value="${mgr.id}">${escapeHtml(mgr.name)}</option>`).join('')}
+                                                        </select>
+                                                    ` : escapeHtml(getManagerName(m.managerId))}
+                                                </td>
+                                                <td class="py-3 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${badge.classes}">${badge.label}</span></td>
+                                                <td class="py-3 px-4 text-right whitespace-nowrap">
+                                                    <button onclick="toggleMeetingComplete('${m.id}')" class="px-2 py-1 rounded-lg text-xs font-medium ${m.status === 'Completed' ? 'text-slate-500 hover:bg-slate-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">${m.status === 'Completed' ? 'Reopen' : 'Complete'}</button>
+                                                    <button onclick="openEditMeetingNotesModal('${m.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                                    <button onclick="deleteMeeting('${m.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('') : `
+                                        <tr><td colspan="5" class="py-8 text-center text-sm text-slate-500">No meetings scheduled for this staff member yet.</td></tr>
+                                    `}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ============================================================================
+           8. VIEW: MEETINGS & BULK ADD
+        ============================================================================ */
+        function renderMeetingsView() {
+            const q = ui.mtgSearch.trim().toLowerCase();
+            const filtered = state.meetings.filter(m => {
+                const sName = getStaffName(m.staffId).toLowerCase();
+                if (q && !(sName.includes(q) || m.type.toLowerCase().includes(q) || (m.notes || '').toLowerCase().includes(q))) return false;
+                if (ui.mtgManagerFilter !== 'all' && m.managerId !== ui.mtgManagerFilter) return false;
+                if (ui.mtgTypeFilter !== 'all' && m.type !== ui.mtgTypeFilter) return false;
+                if (ui.mtgStatusFilter !== 'all') {
+                    const b = getMeetingStatusBadge(m);
+                    if (b.key !== ui.mtgStatusFilter) return false;
+                }
+                return true;
+            }).sort((a, b) => {
+                if (a.status === 'Completed' && b.status !== 'Completed') return 1;
+                if (a.status !== 'Completed' && b.status === 'Completed') return -1;
+                return (a.dueDate || '').localeCompare(b.dueDate || '');
+            });
+
+            return `
+                <div class="space-y-4">
+                    <div class="bg-gradient-to-r from-indigo-600 to-violet-700 rounded-2xl p-5 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-bold">Schedule Meetings Individually or in Bulk</h2>
+                            <p class="text-xs sm:text-sm text-indigo-100 mt-0.5">Track probation reviews, yearly one-to-ones, RTW meetings, and attendance reviews.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 shrink-0">
+                            <button onclick="openMeetingModal('single')" class="px-4 py-2 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-sm font-semibold shadow-sm transition-colors">+ Add Meeting</button>
+                            <button onclick="openMeetingModal('bulk')" class="px-4 py-2 rounded-xl bg-indigo-500/40 hover:bg-indigo-500/60 text-white border border-white/25 text-sm font-semibold transition-colors">Bulk Add</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center gap-2.5">
+                            <div class="relative flex-1 min-w-[200px] max-w-xs">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" value="${escapeHtml(ui.mtgSearch)}" oninput="ui.mtgSearch = this.value; render();" placeholder="Search staff, type, or notes..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            <select onchange="ui.mtgManagerFilter = this.value; render();" class="text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">
+                                <option value="all" ${ui.mtgManagerFilter === 'all' ? 'selected' : ''}>All Managers</option>
+                                ${state.managers.map(m => `<option value="${m.id}" ${ui.mtgManagerFilter === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
+                            </select>
+                            <select onchange="ui.mtgTypeFilter = this.value; render();" class="text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">
+                                <option value="all" ${ui.mtgTypeFilter === 'all' ? 'selected' : ''}>All Types</option>
+                                ${MEETING_TYPES.map(t => `<option value="${escapeHtml(t)}" ${ui.mtgTypeFilter === t ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}
+                            </select>
+                            <select onchange="ui.mtgStatusFilter = this.value; render();" class="text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">
+                                <option value="all" ${ui.mtgStatusFilter === 'all' ? 'selected' : ''}>All Statuses</option>
+                                <option value="Overdue" ${ui.mtgStatusFilter === 'Overdue' ? 'selected' : ''}>Overdue</option>
+                                <option value="Due Soon" ${ui.mtgStatusFilter === 'Due Soon' ? 'selected' : ''}>Due Soon</option>
+                                <option value="Scheduled" ${ui.mtgStatusFilter === 'Scheduled' ? 'selected' : ''}>Scheduled</option>
+                                <option value="Completed" ${ui.mtgStatusFilter === 'Completed' ? 'selected' : ''}>Completed</option>
+                            </select>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                                        <th class="py-3 px-4">Staff Member</th>
+                                        <th class="py-3 px-4">Meeting Type</th>
+                                        <th class="py-3 px-4">Due Date</th>
+                                        <th class="py-3 px-4">Manager</th>
+                                        <th class="py-3 px-4">Status</th>
+                                        <th class="py-3 px-4 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-sm">
+                                    ${filtered.length ? filtered.map(m => {
+                                        const badge = getMeetingStatusBadge(m);
+                                        return `
+                                            <tr class="hover:bg-slate-50/80 transition-colors">
+                                                <td class="py-3 px-4 font-medium text-slate-900">
+                                                    <button onclick="navigate('profile', '${m.staffId}')" class="hover:text-indigo-600 hover:underline">${escapeHtml(getStaffName(m.staffId))}</button>
+                                                </td>
+                                                <td class="py-3 px-4">
+                                                    <div class="text-slate-800">${escapeHtml(m.type)}</div>
+                                                    ${m.notes ? `<div class="text-xs text-slate-500 max-w-xs truncate" title="${escapeHtml(m.notes)}">${escapeHtml(m.notes)}</div>` : ''}
+                                                </td>
+                                                <td class="py-3 px-4 whitespace-nowrap">
+                                                    <input type="date" value="${escapeHtml(m.dueDate || '')}" onchange="updateMeetingDate('${m.id}', this.value)" class="text-xs rounded-lg border border-slate-200 bg-slate-50 hover:bg-white text-slate-700 px-2 py-1 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                                </td>
+                                                <td class="py-3 px-4 whitespace-nowrap">
+                                                    <select onchange="assignMeetingManager('${m.id}', this.value)" class="text-xs rounded-lg border px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500 ${!m.managerId ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 hover:bg-white text-slate-700'}">
+                                                        <option value="" ${!m.managerId ? 'selected' : ''}>Unassigned</option>
+                                                        ${state.managers.map(mgr => `<option value="${mgr.id}" ${m.managerId === mgr.id ? 'selected' : ''}>${escapeHtml(mgr.name)}</option>`).join('')}
+                                                    </select>
+                                                </td>
+                                                <td class="py-3 px-4 whitespace-nowrap"><span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${badge.classes}">${badge.label}</span></td>
+                                                <td class="py-3 px-4 text-right whitespace-nowrap">
+                                                    <div class="inline-flex items-center gap-1">
+                                                        <button onclick="toggleMeetingComplete('${m.id}')" class="px-2 py-1 rounded-lg text-xs font-medium ${m.status === 'Completed' ? 'text-slate-500 hover:bg-slate-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">${m.status === 'Completed' ? 'Reopen' : 'Complete'}</button>
+                                                        <button onclick="openEditMeetingNotesModal('${m.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50" title="Edit Notes"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                                                        <button onclick="deleteMeeting('${m.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('') : `
+                                        <tr><td colspan="6" class="py-10 text-center text-sm text-slate-500">No meetings found.</td></tr>
+                                    `}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ============================================================================
+           8B. VIEW: TASKS
+        ============================================================================ */
+        function renderTasksView() {
+            if (!Array.isArray(state.tasks)) state.tasks = [];
+            const q = ui.taskSearch.trim().toLowerCase();
+            const filtered = state.tasks.filter(t => {
+                const staffName = t.staffId ? getStaffName(t.staffId).toLowerCase() : '';
+                if (q && !(t.title.toLowerCase().includes(q) || staffName.includes(q) || (t.notes || '').toLowerCase().includes(q))) {
+                    return false;
+                }
+                if (ui.taskManagerFilter !== 'all' && t.managerId !== ui.taskManagerFilter) return false;
+                if (ui.taskPriorityFilter !== 'all' && t.priority !== ui.taskPriorityFilter) return false;
+                if (ui.taskStatusFilter !== 'all') {
+                    const b = getMeetingStatusBadge(t);
+                    if (b.key !== ui.taskStatusFilter) return false;
+                }
+                return true;
+            }).sort((a, b) => {
+                if (a.status === 'Completed' && b.status !== 'Completed') return 1;
+                if (a.status !== 'Completed' && b.status === 'Completed') return -1;
+                return (a.dueDate || '').localeCompare(b.dueDate || '');
+            });
+
+            const priorityBadge = (p) => {
+                if (p === 'High') return 'bg-rose-50 text-rose-700 ring-rose-600/20';
+                if (p === 'Medium') return 'bg-amber-50 text-amber-700 ring-amber-600/20';
+                return 'bg-slate-100 text-slate-600 ring-slate-500/20';
+            };
+
+            return `
+                <div class="space-y-4">
+                    <!-- Action Banner -->
+                    <div class="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-2xl p-5 text-white shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-bold">Manage & Track Tasks</h2>
+                            <p class="text-xs sm:text-sm text-emerald-100 mt-0.5">Assign follow-up actions, paperwork checks, and operational tasks to managers.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 shrink-0">
+                            <button onclick="openTaskModal()" class="px-4 py-2 rounded-xl bg-white text-emerald-700 hover:bg-emerald-50 text-sm font-semibold shadow-sm transition-colors">
+                                + Add Task
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tasks Table -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center gap-2.5">
+                            <div class="relative flex-1 min-w-[200px] max-w-xs">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" value="${escapeHtml(ui.taskSearch)}" oninput="ui.taskSearch = this.value; render();" placeholder="Search task, staff, or notes..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <select onchange="ui.taskManagerFilter = this.value; render();" class="text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">
+                                <option value="all" ${ui.taskManagerFilter === 'all' ? 'selected' : ''}>All Managers</option>
+                                ${state.managers.map(m => `<option value="${m.id}" ${ui.taskManagerFilter === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
+                            </select>
+                            <select onchange="ui.taskPriorityFilter = this.value; render();" class="text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">
+                                <option value="all" ${ui.taskPriorityFilter === 'all' ? 'selected' : ''}>All Priorities</option>
+                                ${TASK_PRIORITIES.map(p => `<option value="${p}" ${ui.taskPriorityFilter === p ? 'selected' : ''}>${p}</option>`).join('')}
+                            </select>
+                            <select onchange="ui.taskStatusFilter = this.value; render();" class="text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-slate-700">
+                                <option value="all" ${ui.taskStatusFilter === 'all' ? 'selected' : ''}>All Statuses</option>
+                                <option value="Overdue" ${ui.taskStatusFilter === 'Overdue' ? 'selected' : ''}>Overdue</option>
+                                <option value="Due Soon" ${ui.taskStatusFilter === 'Due Soon' ? 'selected' : ''}>Due Soon</option>
+                                <option value="Scheduled" ${ui.taskStatusFilter === 'Scheduled' ? 'selected' : ''}>Scheduled</option>
+                                <option value="Completed" ${ui.taskStatusFilter === 'Completed' ? 'selected' : ''}>Completed</option>
+                            </select>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                                        <th class="py-3 px-4">Task</th>
+                                        <th class="py-3 px-4">Staff Member</th>
+                                        <th class="py-3 px-4">Priority</th>
+                                        <th class="py-3 px-4">Due Date</th>
+                                        <th class="py-3 px-4">Assigned To</th>
+                                        <th class="py-3 px-4">Assigned By</th>
+                                        <th class="py-3 px-4">Status</th>
+                                        <th class="py-3 px-4 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 text-sm">
+                                    ${filtered.length ? filtered.map(t => {
+                                        const badge = getMeetingStatusBadge(t);
+                                        const isUnread = Boolean(t.isNew && t.status !== 'Completed');
+                                        const subTasks = Array.isArray(t.subTasks) ? t.subTasks : [];
+                                        const subDone = subTasks.filter(st => st.done).length;
+                                        return `
+                                            <tr class="hover:bg-slate-50/80 transition-colors ${isUnread ? 'bg-blue-50/40' : ''}">
+                                                <td class="py-3 px-4">
+                                                    <div class="flex items-center gap-2 flex-wrap">
+                                                        <span class="font-medium ${t.status === 'Completed' ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(t.title)}</span>
+                                                        ${isUnread ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide bg-blue-600 text-white">New</span>` : ''}
+                                                        ${subTasks.length ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 tabular-nums">${subDone}/${subTasks.length} sub-tasks</span>` : ''}
+                                                    </div>
+                                                    ${t.notes ? `<div class="text-xs text-slate-500 mt-0.5 max-w-xs truncate" title="${escapeHtml(t.notes)}">${escapeHtml(t.notes)}</div>` : ''}
+                                                    ${subTasks.length ? `
+                                                        <div class="mt-1.5 space-y-1">
+                                                            ${subTasks.map(st => `
+                                                                <label class="flex items-center gap-2 text-xs cursor-pointer select-none">
+                                                                    <input type="checkbox" ${st.done ? 'checked' : ''} onchange="toggleSubTask('${t.id}', '${st.id}')" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                                                    <span class="${st.done ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHtml(st.title)}</span>
+                                                                </label>
+                                                            `).join('')}
+                                                        </div>
+                                                    ` : ''}
+                                                </td>
+                                                <td class="py-3 px-4 text-slate-600 whitespace-nowrap">
+                                                    ${t.staffId ? `<button onclick="navigate('profile', '${t.staffId}')" class="hover:text-indigo-600 hover:underline">${escapeHtml(getStaffName(t.staffId))}</button>` : '<span class="text-slate-400">General</span>'}
+                                                </td>
+                                                <td class="py-3 px-4 whitespace-nowrap">
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${priorityBadge(t.priority)}">${escapeHtml(t.priority)}</span>
+                                                </td>
+                                                <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${formatDate(t.dueDate)}</td>
+                                                <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${escapeHtml(getManagerName(t.managerId))}</td>
+                                                <td class="py-3 px-4 text-slate-500 whitespace-nowrap">${t.assignedBy ? escapeHtml(getManagerName(t.assignedBy)) : '<span class="text-slate-400">—</span>'}</td>
+                                                <td class="py-3 px-4 whitespace-nowrap">
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${badge.classes}">${badge.label}</span>
+                                                </td>
+                                                <td class="py-3 px-4 text-right whitespace-nowrap">
+                                                    <div class="inline-flex items-center gap-1">
+                                                        ${t.status !== 'Completed' && t.managerId ? `
+                                                            <button onclick="toggleTaskRead('${t.id}')" class="px-2 py-1 rounded-lg text-xs font-medium ${t.isNew ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' : 'text-slate-500 hover:bg-slate-100'}" title="${t.isNew ? 'Mark as Read' : 'Flag as New'}">
+                                                                ${t.isNew ? 'Mark Read' : 'Mark New'}
+                                                            </button>
+                                                        ` : ''}
+                                                        <button onclick="toggleTaskComplete('${t.id}')" class="px-2 py-1 rounded-lg text-xs font-medium ${t.status === 'Completed' ? 'text-slate-500 hover:bg-slate-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
+                                                            ${t.status === 'Completed' ? 'Reopen' : 'Complete'}
+                                                        </button>
+                                                        <button onclick="openTaskModal('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50" title="Edit Task">
+                                                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                                        </button>
+                                                        <button onclick="deleteTask('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Delete Task">
+                                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `;
+                                    }).join('') : `
+                                        <tr><td colspan="8" class="py-10 text-center text-sm text-slate-500">No tasks found.</td></tr>
+                                    `}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ============================================================================
+           9. VIEW: MANAGERS DIRECTORY (Editable)
+        ============================================================================ */
+        function renderManagersView() {
+            return `
+                <div class="max-w-3xl space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Manage Assigned Managers</h2>
+                            <p class="text-xs text-slate-500">Changes immediately update meeting assignment dropdowns and dashboard cards.</p>
+                        </div>
+                        <button onclick="openManagerModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition-colors">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i> Add Manager
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100 overflow-hidden">
+                        ${state.managers.length ? state.managers.map(mgr => {
+                            const count = state.meetings.filter(m => m.managerId === mgr.id && m.status !== 'Completed').length;
+                            return `
+                                <div class="p-4 sm:p-5 flex items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors">
+                                    <div class="flex items-center gap-3.5 min-w-0">
+                                        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 font-bold text-sm flex items-center justify-center shrink-0">
+                                            ${escapeHtml(mgr.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase())}
+                                        </div>
+                                        <div class="min-w-0">
+                                            <div class="font-semibold text-sm text-slate-900 truncate">${escapeHtml(mgr.name)}</div>
+                                            <div class="text-xs text-slate-500">${escapeHtml(mgr.role)} · ${count} open meeting(s)</div>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <button onclick="openManagerModal('${mgr.id}')" class="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition-colors" title="Edit Manager">
+                                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                                        </button>
+                                        <button onclick="deleteManager('${mgr.id}')" class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Remove Manager">
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('') : `
+                            <div class="p-8 text-center text-sm text-slate-500">No managers added yet. Click "Add Manager" to create one.</div>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        /* ============================================================================
+           10. MODALS (Add/Bulk Meetings, Add/Edit Staff, Managers, Notes)
+        ============================================================================ */
+        function openModal(html) {
+            const overlay = document.getElementById('modalOverlay');
+            const panel = document.getElementById('modalPanel');
+            panel.innerHTML = html;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const overlay = document.getElementById('modalOverlay');
+            overlay.classList.add('hidden');
+            overlay.classList.remove('flex');
+        }
+
+        function handleModalOverlayClick(e) {
+            if (e.target.id === 'modalOverlay') closeModal();
+        }
+
+        // Meeting Modal (Single or Bulk Add Mode)
+        function openMeetingModal(mode = 'single', preselectStaffId = null) {
+            const isBulk = mode === 'bulk';
+            const activeStaffList = state.staff.filter(s => s.status !== 'archived');
+            const staffOptions = activeStaffList.map(s => `<option value="${s.id}" ${s.id === preselectStaffId ? 'selected' : ''}>${escapeHtml(s.name)} (${escapeHtml(s.role)})</option>`).join('');
+            const managerOptions = `<option value="">Unassigned</option>` + state.managers.map(m => `<option value="${m.id}">${escapeHtml(m.name)} — ${escapeHtml(m.role)}</option>`).join('');
+            const typeOptions = MEETING_TYPES.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+
+            const bulkStaffCheckboxes = activeStaffList.map(s => `
+                <label class="flex items-center gap-2.5 p-2 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-sm">
+                    <input type="checkbox" name="staffIds" value="${s.id}" class="bulk-staff-cb rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                    <span class="min-w-0 flex-1 truncate">
+                        <span class="font-medium text-slate-800">${escapeHtml(s.name)}</span>
+                        <span class="text-xs text-slate-500 ml-1">(${escapeHtml(s.role)})</span>
+                    </span>
+                </label>
+            `).join('');
+
+            openModal(`
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-slate-900">${isBulk ? 'Bulk Add Meetings' : 'Add Meeting'}</h3>
+                    <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="submitMeetingForm(event, ${isBulk})" class="p-5 space-y-4 overflow-y-auto">
+                    ${isBulk ? `
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="text-xs font-semibold text-slate-700">Select Staff Members (${activeStaffList.length} active)</label>
+                                <div class="flex gap-2">
+                                    <button type="button" onclick="toggleBulkCheckboxes(true)" class="text-xs font-medium text-indigo-600 hover:underline">Select All</button>
+                                    <button type="button" onclick="toggleBulkCheckboxes(false)" class="text-xs font-medium text-slate-500 hover:underline">Clear</button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-1">
+                                ${bulkStaffCheckboxes || '<div class="text-xs text-slate-500 col-span-2">No active staff available.</div>'}
+                            </div>
+                        </div>
+                    ` : `
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Staff Member</label>
+                            <select name="staffId" required class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                                ${staffOptions}
+                            </select>
+                        </div>
+                    `}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Meeting Type</label>
+                            <select name="type" required class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                                ${typeOptions}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Due Date</label>
+                            <input type="date" name="dueDate" value="${getTodayStr()}" required class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Assign to Manager (Optional)</label>
+                        <select name="managerId" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                            ${managerOptions}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Notes (Optional)</label>
+                        <textarea name="notes" rows="2" placeholder="Agenda or follow-up details..." class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">${isBulk ? 'Schedule for Selected' : 'Schedule Meeting'}</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function toggleBulkCheckboxes(checked) {
+            document.querySelectorAll('.bulk-staff-cb').forEach(cb => {
+                cb.checked = checked;
+            });
+        }
+
+        function submitMeetingForm(e, isBulk) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const type = fd.get('type');
+            const dueDate = fd.get('dueDate');
+            const managerId = fd.get('managerId');
+            const notes = (fd.get('notes') || '').trim();
+
+            if (isBulk) {
+                const staffIds = fd.getAll('staffIds');
+                if (!staffIds.length) {
+                    showToast('Please select at least one staff member.', 'error');
+                    return;
+                }
+                staffIds.forEach((staffId, idx) => {
+                    state.meetings.push({
+                        id: 'mtg-' + Date.now() + '-' + idx,
+                        staffId,
+                        type,
+                        dueDate,
+                        managerId,
+                        status: 'Open',
+                        notes
+                    });
+                    if (type === '12-Week Probation Review' || type === 'Yearly One-to-One') {
+                        recalculate12MonthReviewDue(staffId);
+                    }
+                    const member = state.staff.find(s => s.id === staffId);
+                    if (member) {
+                        if (type === '6-Week Probation Review' && member.review6WkCompleted !== 'YES') {
+                            member.review6WkCompleted = 'Scheduled';
+                        } else if (type === '12-Week Probation Review' && member.review12WkCompleted !== 'YES') {
+                            member.review12WkCompleted = 'Scheduled';
+                        }
+                    }
+                });
+                showToast(`Scheduled ${staffIds.length} meeting(s).`);
+            } else {
+                const staffId = fd.get('staffId');
+                state.meetings.push({
+                    id: 'mtg-' + Date.now(),
+                    staffId,
+                    type,
+                    dueDate,
+                    managerId,
+                    status: 'Open',
+                    notes
+                });
+                if (type === '12-Week Probation Review' || type === 'Yearly One-to-One') {
+                    recalculate12MonthReviewDue(staffId);
+                }
+                const member = state.staff.find(s => s.id === staffId);
+                if (member) {
+                    if (type === '6-Week Probation Review' && member.review6WkCompleted !== 'YES') {
+                        member.review6WkCompleted = 'Scheduled';
+                    } else if (type === '12-Week Probation Review' && member.review12WkCompleted !== 'YES') {
+                        member.review12WkCompleted = 'Scheduled';
+                    }
+                }
+                showToast('Meeting scheduled.');
+            }
+            saveState();
+            closeModal();
+            render();
+        }
+
+        function toggleMeetingComplete(id) {
+            const mtg = state.meetings.find(m => m.id === id);
+            if (!mtg) return;
+            if (mtg.status === 'Completed') {
+                const member = state.staff.find(s => s.id === mtg.staffId);
+                mtg.status = 'Open';
+                delete mtg.completedDate;
+                if (member) {
+                    if (mtg.type === '6-Week Probation Review') {
+                        member.review6WkCompleted = 'Scheduled';
+                    } else if (mtg.type === '12-Week Probation Review') {
+                        member.review12WkCompleted = 'Scheduled';
+                    }
+                }
+                showToast('Meeting reopened.');
+                saveState();
+                render();
+                return;
+            }
+
+            // Require filing confirmation modal for 6-Week, 12-Week Probation Reviews & Return to Work Meetings
+            if (mtg.type === '6-Week Probation Review' || mtg.type === '12-Week Probation Review' || mtg.type === 'Return to Work Meeting') {
+                const staffName = getStaffName(mtg.staffId);
+                const isRtw = mtg.type === 'Return to Work Meeting';
+                const confirmText = isRtw
+                    ? 'I confirm that the printed Return to Work interview has been placed in a GDPR compliant RESTRICTED ENVELOPE within the employee\'s file.'
+                    : 'I confirm that the review form has been printed and placed in the employee\'s file.';
+                openModal(`
+                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="text-lg font-bold text-slate-900">${isRtw ? 'Confirm RTW Interview Filed (GDPR)' : 'Confirm Review Form Filed'}</h3>
+                        <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <form onsubmit="confirmCompleteProbationReview(event, '${mtg.id}')" class="p-5 space-y-4">
+                        <p class="text-sm text-slate-600">
+                            Before marking the <strong>${escapeHtml(mtg.type)}</strong> for <strong>${escapeHtml(staffName)}</strong> as complete, please confirm the paperwork has been filed:
+                        </p>
+                        <label class="flex items-start gap-3 p-3.5 rounded-xl border ${isRtw ? 'border-amber-200 bg-amber-50/50 hover:bg-amber-50' : 'border-slate-200 bg-blue-50/40 hover:bg-blue-50'} cursor-pointer transition-colors">
+                            <input type="checkbox" name="filedConfirmed" required class="mt-0.5 rounded border-slate-300 ${isRtw ? 'text-amber-600 focus:ring-amber-500' : 'text-blue-600 focus:ring-blue-500'}">
+                            <span class="text-sm font-medium text-slate-800">${confirmText}</span>
+                        </label>
+                        <div class="flex justify-end gap-2 pt-2">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                            <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Confirm & Complete</button>
+                        </div>
+                    </form>
+                `);
+                return;
+            }
+
+            finalizeMeetingComplete(id);
+        }
+
+        function confirmCompleteProbationReview(e, id) {
+            e.preventDefault();
+            closeModal();
+            finalizeMeetingComplete(id);
+        }
+
+        function finalizeMeetingComplete(id) {
+            const mtg = state.meetings.find(m => m.id === id);
+            if (!mtg) return;
+            const member = state.staff.find(s => s.id === mtg.staffId);
+            mtg.status = 'Completed';
+            mtg.completedDate = getTodayStr();
+
+            // Auto-update 6-week / 12-week review checklist fields on the staff profile
+            if (member) {
+                if (mtg.type === '6-Week Probation Review') {
+                    member.review6WkCompleted = 'YES';
+                    showToast('Meeting marked complete & 6 Week Review updated to YES.');
+                } else if (mtg.type === '12-Week Probation Review') {
+                    member.review12WkCompleted = 'YES';
+                    recalculate12MonthReviewDue(member.id);
+                    showToast('Meeting marked complete, 12 Week Review set to YES & 12-month due date updated.');
+                } else if (mtg.type === 'Yearly One-to-One') {
+                    recalculate12MonthReviewDue(member.id);
+                    showToast('Meeting marked complete & next 12-month review due date updated.');
+                } else {
+                    showToast('Meeting marked complete.');
+                }
+            } else {
+                showToast('Meeting marked complete.');
+            }
+            saveState();
+            render();
+        }
+
+        // Add / Edit Task Modal
+        function openTaskModal(taskId = null, preselectStaffId = null) {
+            if (!Array.isArray(state.tasks)) state.tasks = [];
+            const task = taskId ? state.tasks.find(t => t.id === taskId) : null;
+            const activeStaffList = state.staff.filter(s => s.status !== 'archived');
+            const selectedStaff = task ? task.staffId : (preselectStaffId || '');
+            const staffOptions = `<option value="" ${!selectedStaff ? 'selected' : ''}>— General (No specific staff) —</option>` +
+                activeStaffList.map(s => `<option value="${s.id}" ${s.id === selectedStaff ? 'selected' : ''}>${escapeHtml(s.name)} (${escapeHtml(s.role)})</option>`).join('');
+            const managerOptions = `<option value="" ${!task || !task.managerId ? 'selected' : ''}>Unassigned</option>` +
+                state.managers.map(m => `<option value="${m.id}" ${task && task.managerId === m.id ? 'selected' : ''}>${escapeHtml(m.name)} — ${escapeHtml(m.role)}</option>`).join('');
+            const assignedByOptions = `<option value="" ${!task || !task.assignedBy ? 'selected' : ''}>— Not specified —</option>` +
+                state.managers.map(m => `<option value="${m.id}" ${task && task.assignedBy === m.id ? 'selected' : ''}>${escapeHtml(m.name)} — ${escapeHtml(m.role)}</option>`).join('');
+            const existingSubTasks = (task && Array.isArray(task.subTasks)) ? task.subTasks : [];
+
+            openModal(`
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-slate-900">${task ? 'Edit Task' : 'Add Task'}</h3>
+                    <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="submitTaskForm(event, '${task ? task.id : ''}')" class="p-5 space-y-4 overflow-y-auto">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Task Title</label>
+                        <input type="text" name="title" value="${task ? escapeHtml(task.title) : ''}" required placeholder="e.g. Chase signed contract, Update R-Link..." class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Staff Member (Optional)</label>
+                            <select name="staffId" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                                ${staffOptions}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Priority</label>
+                            <select name="priority" required class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                                ${TASK_PRIORITIES.map(p => `<option value="${p}" ${(task ? task.priority : 'Medium') === p ? 'selected' : ''}>${p}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Due Date</label>
+                            <input type="date" name="dueDate" value="${task ? escapeHtml(task.dueDate || getTodayStr()) : getTodayStr()}" required class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Assign to Manager</label>
+                            <select name="managerId" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                                ${managerOptions}
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Assigned By (Manager)</label>
+                            <select name="assignedBy" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                                ${assignedByOptions}
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-xs font-semibold text-slate-700">Sub-Tasks (Optional)</label>
+                            <button type="button" onclick="addSubTaskInputRow()" class="text-xs font-semibold text-blue-600 hover:underline">+ Add Sub-Task</button>
+                        </div>
+                        <div id="subTasksContainer" class="space-y-2">
+                            ${existingSubTasks.map(st => `
+                                <div class="subtask-row flex items-center gap-2">
+                                    <input type="checkbox" ${st.done ? 'checked' : ''} class="subtask-done rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                    <input type="text" value="${escapeHtml(st.title)}" placeholder="Sub-task description..." class="subtask-title flex-1 text-sm rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5">
+                                    <input type="hidden" value="${escapeHtml(st.id)}" class="subtask-id">
+                                    <button type="button" onclick="this.parentElement.remove()" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Remove sub-task"><i data-lucide="x" class="w-4 h-4"></i></button>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Notes (Optional)</label>
+                        <textarea name="notes" rows="2" placeholder="Additional context or details..." class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">${task ? escapeHtml(task.notes || '') : ''}</textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">${task ? 'Save Changes' : 'Add Task'}</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function addSubTaskInputRow() {
+            const container = document.getElementById('subTasksContainer');
+            if (!container) return;
+            const row = document.createElement('div');
+            row.className = 'subtask-row flex items-center gap-2';
+            row.innerHTML = `
+                <input type="checkbox" class="subtask-done rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                <input type="text" placeholder="Sub-task description..." class="subtask-title flex-1 text-sm rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5">
+                <input type="hidden" value="" class="subtask-id">
+                <button type="button" onclick="this.parentElement.remove()" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Remove sub-task"><i data-lucide="x" class="w-4 h-4"></i></button>
+            `;
+            container.appendChild(row);
+            lucide.createIcons();
+            row.querySelector('.subtask-title')?.focus();
+        }
+
+        function toggleSubTask(taskId, subTaskId) {
+            const task = (state.tasks || []).find(t => t.id === taskId);
+            if (!task || !Array.isArray(task.subTasks)) return;
+            const st = task.subTasks.find(x => x.id === subTaskId);
+            if (!st) return;
+            st.done = !st.done;
+            saveState();
+            render();
+        }
+
+        function submitTaskForm(e, existingId) {
+            e.preventDefault();
+            if (!Array.isArray(state.tasks)) state.tasks = [];
+            const fd = new FormData(e.target);
+            const title = (fd.get('title') || '').trim();
+            const staffId = fd.get('staffId') || '';
+            const priority = fd.get('priority') || 'Medium';
+            const dueDate = fd.get('dueDate') || getTodayStr();
+            const managerId = fd.get('managerId') || '';
+            const assignedBy = fd.get('assignedBy') || '';
+            const notes = (fd.get('notes') || '').trim();
+
+            const subTasks = [];
+            e.target.querySelectorAll('.subtask-row').forEach((row, idx) => {
+                const stTitle = (row.querySelector('.subtask-title')?.value || '').trim();
+                if (!stTitle) return;
+                const stId = (row.querySelector('.subtask-id')?.value || '').trim() || ('st-' + Date.now() + '-' + idx);
+                const stDone = Boolean(row.querySelector('.subtask-done')?.checked);
+                subTasks.push({ id: stId, title: stTitle, done: stDone });
+            });
+
+            if (existingId) {
+                const task = state.tasks.find(t => t.id === existingId);
+                if (task) {
+                    const managerChanged = managerId && managerId !== task.managerId;
+                    Object.assign(task, { title, staffId, priority, dueDate, managerId, assignedBy, subTasks, notes });
+                    if (managerChanged) task.isNew = true;
+                    if (!managerId) task.isNew = false;
+                }
+                showToast('Task updated.');
+            } else {
+                state.tasks.push({
+                    id: 'tsk-' + Date.now(),
+                    title,
+                    staffId,
+                    priority,
+                    dueDate,
+                    managerId,
+                    assignedBy,
+                    subTasks,
+                    status: 'Open',
+                    isNew: Boolean(managerId),
+                    notes
+                });
+                showToast('Task added.');
+            }
+            saveState();
+            closeModal();
+            render();
+        }
+
+        function toggleTaskRead(id) {
+            const task = (state.tasks || []).find(t => t.id === id);
+            if (!task) return;
+            task.isNew = !task.isNew;
+            saveState();
+            showToast(task.isNew ? 'Task flagged as New.' : 'Task marked as Read.');
+            render();
+        }
+
+        function toggleTaskComplete(id) {
+            const task = (state.tasks || []).find(t => t.id === id);
+            if (!task) return;
+            if (task.status === 'Completed') {
+                task.status = 'Open';
+                delete task.completedDate;
+                showToast('Task reopened.');
+            } else {
+                task.status = 'Completed';
+                task.isNew = false;
+                task.completedDate = getTodayStr();
+                showToast('Task marked complete.');
+            }
+            saveState();
+            render();
+        }
+
+        function deleteTask(id) {
+            state.tasks = (state.tasks || []).filter(t => t.id !== id);
+            saveState();
+            showToast('Task deleted.');
+            render();
+        }
+
+        // Add / Edit Staff Modal (All compliance & audit fields)
+        function openAddEditStaffModal(staffId = null) {
+            const member = staffId ? state.staff.find(s => s.id === staffId) : null;
+            openModal(`
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-slate-900">${member ? 'Edit Staff Member' : 'Add Staff Member'}</h3>
+                    <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="submitStaffForm(event, '${member ? member.id : ''}')" class="p-5 space-y-4 overflow-y-auto">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Payroll / Employee ID</label>
+                            <input type="text" name="id" value="${member ? escapeHtml(member.id) : ''}" ${member ? 'readonly' : 'required'} placeholder="e.g. 1704346" class="w-full text-sm rounded-xl border border-slate-200 ${member ? 'bg-slate-100 text-slate-500' : 'bg-slate-50'} px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                            <input type="text" name="name" value="${member ? escapeHtml(member.name) : ''}" required placeholder="e.g. Jake Dermott" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Start Date ${member ? '' : '<span class="text-indigo-600 font-normal">(auto-schedules 6 & 12 wk reviews)</span>'}</label>
+                            <input type="date" name="startDate" value="${member ? escapeHtml(member.startDate || '') : getTodayStr()}" ${member ? '' : 'required'} class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Role / Department</label>
+                            <select name="role" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                                ${ROLES.map(r => `<option value="${r}" ${member && member.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Current Pay Rate (£/hr)</label>
+                            <input type="number" step="0.01" name="payRate" value="${member ? member.payRate : '12.51'}" required class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Guaranteed Min Hours (GMH)</label>
+                            <input type="number" name="gmh" value="${member ? member.gmh : '16'}" required class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">GMH Review Required?</label>
+                            <select name="reviewRequired" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                                <option value="false" ${member && !member.reviewRequired ? 'selected' : ''}>No</option>
+                                <option value="true" ${member && member.reviewRequired ? 'selected' : ''}>Yes</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">12-Month Review Due Date</label>
+                            <input type="date" name="review12MthDue" value="${member ? escapeHtml(member.review12MthDue || '') : ''}" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                            <p class="text-[11px] text-slate-400 mt-1">Auto-populated 12 months after the 12-week probation or most recent 12-month review.</p>
+                        </div>
+                    </div>
+                    <div class="pt-2 flex justify-end gap-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">${member ? 'Save Changes' : 'Add Staff Member'}</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitStaffForm(e, existingId) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const id = (fd.get('id') || '').trim();
+            const name = (fd.get('name') || '').trim();
+            const startDate = fd.get('startDate') || '';
+            const role = fd.get('role');
+            const payRate = parseFloat(fd.get('payRate')) || 0;
+            const gmh = parseInt(fd.get('gmh'), 10) || 0;
+            const reviewRequired = fd.get('reviewRequired') === 'true';
+            const proposedChange = (fd.get('proposedChange') || '').trim();
+            const contract = fd.get('contract');
+            const induction = fd.get('induction');
+            const gdprAudit = fd.get('gdprAudit');
+            const rtwAudit = fd.get('rtwAudit');
+            const review12MthDue = fd.get('review12MthDue') || '';
+
+            if (existingId) {
+                const member = state.staff.find(s => s.id === existingId);
+                if (member) {
+                    const wasReviewRequired = Boolean(member.reviewRequired);
+                    Object.assign(member, {
+                        name, startDate, role, payRate, gmh, reviewRequired, proposedChange,
+                        contract, induction, gdprAudit, rtwAudit, review12MthDue
+                    });
+                    if (reviewRequired && !wasReviewRequired) {
+                        if (!Array.isArray(state.tasks)) state.tasks = [];
+                        const hasOpenGmhTask = state.tasks.some(
+                            t => t.staffId === member.id &&
+                                 t.status !== 'Completed' &&
+                                 t.title === 'Review GMH, Issue New Contract & Update Resource link'
+                        );
+                        if (!hasOpenGmhTask) {
+                            state.tasks.push({
+                                id: 'tsk-' + Date.now(),
+                                title: 'Review GMH, Issue New Contract & Update Resource link',
+                                staffId: member.id,
+                                priority: 'Medium',
+                                dueDate: getTodayStr(),
+                                managerId: '',
+                                status: 'Open',
+                                notes: 'Auto-created because GMH Review Required was set to Yes.'
+                            });
+                            showToast('Staff updated & GMH review task created (Unassigned).');
+                        } else {
+                            showToast('Staff details updated.');
+                        }
+                    } else {
+                        showToast('Staff details updated.');
+                    }
+                }
+            } else {
+                if (state.staff.some(s => s.id === id)) {
+                    showToast('A staff member with that Employee ID already exists.', 'error');
+                    return;
+                }
+                state.staff.push({
+                    id, name, startDate, role, payRate, gmh, reviewRequired, proposedChange,
+                    rLinkUpdated: false,
+                    rtwCheck: 'Pending',
+                    contract, induction, gdprAudit, rtwAudit,
+                    review12MthDue,
+                    status: 'active'
+                });
+
+                // Automatically create GMH review task if GMH Review Required is set to Yes
+                if (reviewRequired) {
+                    if (!Array.isArray(state.tasks)) state.tasks = [];
+                    state.tasks.push({
+                        id: 'tsk-' + Date.now() + '-gmh',
+                        title: 'Review GMH, Issue New Contract & Update Resource link',
+                        staffId: id,
+                        priority: 'Medium',
+                        dueDate: getTodayStr(),
+                        managerId: '',
+                        status: 'Open',
+                        notes: 'Auto-created because GMH Review Required was set to Yes.'
+                    });
+                }
+
+                // Automatically schedule 6-week (+42 days) and 12-week (+84 days) probation reviews
+                if (startDate) {
+                    const baseTime = Date.now();
+                    const prob12DueDate = addDaysToDate(startDate, 84);
+                    state.meetings.push({
+                        id: 'mtg-' + baseTime + '-6wk',
+                        staffId: id,
+                        type: '6-Week Probation Review',
+                        dueDate: addDaysToDate(startDate, 42),
+                        managerId: '',
+                        status: 'Open',
+                        notes: `Auto-scheduled from start date (${formatDate(startDate)}).`
+                    });
+                    state.meetings.push({
+                        id: 'mtg-' + baseTime + '-12wk',
+                        staffId: id,
+                        type: '12-Week Probation Review',
+                        dueDate: prob12DueDate,
+                        managerId: '',
+                        status: 'Open',
+                        notes: `Auto-scheduled from start date (${formatDate(startDate)}).`
+                    });
+                    const newMember = state.staff.find(s => s.id === id);
+                    if (newMember) {
+                        newMember.review6WkCompleted = 'Scheduled';
+                        newMember.review12WkCompleted = 'Scheduled';
+                    }
+                    // Auto-populate 12-month review due date to 12 months after the 12-week probation review
+                    recalculate12MonthReviewDue(id);
+                    showToast('Staff added with 6-week, 12-week & 12-month review dates scheduled.');
+                } else {
+                    showToast('New staff member added.');
+                }
+            }
+            saveState();
+            closeModal();
+            render();
+        }
+
+        // Archive / Mark as Leaver Modal
+        function openArchiveStaffModal(staffId) {
+            const member = state.staff.find(s => s.id === staffId);
+            if (!member) return;
+            openModal(`
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-slate-900">Archive Staff (Mark as Leaver)</h3>
+                    <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="submitArchiveStaff(event, '${member.id}')" class="p-5 space-y-4">
+                    <p class="text-sm text-slate-600">
+                        Archiving <strong>${escapeHtml(member.name)}</strong> removes them from active compliance KPIs, overdue meeting counts, and bulk scheduling, while keeping their history in <strong>Archived (Leavers)</strong>.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Leaving Date</label>
+                            <input type="date" name="leaveDate" value="${getTodayStr()}" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Reason for Leaving</label>
+                            <select name="leaveReason" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                                <option value="Resigned">Resigned</option>
+                                <option value="Transferred">Transferred</option>
+                                <option value="Dismissed">Dismissed</option>
+                                <option value="End of Contract">End of Contract</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Notes (Optional)</label>
+                        <textarea name="leaveNotes" rows="2" placeholder="Exit interview notes, handover details..." class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2"></textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">Archive Leaver</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitArchiveStaff(e, staffId) {
+            e.preventDefault();
+            const member = state.staff.find(s => s.id === staffId);
+            if (!member) return;
+            const fd = new FormData(e.target);
+            member.status = 'archived';
+            member.archivedAt = new Date().toISOString();
+            member.leaveDate = fd.get('leaveDate') || getTodayStr();
+            member.leaveReason = fd.get('leaveReason') || 'Resigned';
+            member.leaveNotes = (fd.get('leaveNotes') || '').trim();
+            saveState();
+            closeModal();
+            showToast(`${member.name} archived as a leaver.`);
+            render();
+        }
+
+        // Restore Archived Staff
+        function restoreStaff(staffId) {
+            const member = state.staff.find(s => s.id === staffId);
+            if (!member) return;
+            member.status = 'active';
+            saveState();
+            showToast(`${member.name} restored to active staff.`);
+            render();
+        }
+
+        // Permanently Delete Staff Confirmation Modal
+        function openDeleteStaffModal(staffId, redirectToDirectory = false) {
+            const member = state.staff.find(s => s.id === staffId);
+            if (!member) return;
+            const mtgCount = state.meetings.filter(m => m.staffId === staffId).length;
+            openModal(`
+                <div class="p-6 space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="p-2.5 rounded-xl bg-rose-50 text-rose-600 shrink-0"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Permanently Delete ${escapeHtml(member.name)}?</h3>
+                            <p class="text-sm text-slate-600 mt-1">
+                                This will permanently remove <strong>${escapeHtml(member.name)}</strong> (${escapeHtml(member.id)}) and <strong>${mtgCount} associated meeting(s)</strong> from localStorage. This action cannot be undone.
+                            </p>
+                            ${member.status !== 'archived' ? `
+                                <p class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5 mt-3">
+                                    <strong>Tip:</strong> If they are simply leaving, consider using <strong>Archive / Mark as Leaver</strong> instead to preserve their audit history.
+                                </p>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                        <button onclick="deleteStaffPermanently('${member.id}', ${redirectToDirectory})" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Permanently Delete</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function deleteStaffPermanently(staffId, redirectToDirectory = false) {
+            const member = state.staff.find(s => s.id === staffId);
+            state.staff = state.staff.filter(s => s.id !== staffId);
+            state.meetings = state.meetings.filter(m => m.staffId !== staffId);
+            saveState();
+            closeModal();
+            showToast(`${member ? member.name : 'Staff member'} and associated meetings deleted.`);
+            if (redirectToDirectory || ui.selectedStaffId === staffId) {
+                ui.selectedStaffId = null;
+                ui.view = 'staff';
+            }
+            render();
+        }
+
+        function deleteMeeting(id) {
+            state.meetings = state.meetings.filter(m => m.id !== id);
+            saveState();
+            showToast('Meeting deleted.');
+            render();
+        }
+
+        function assignMeetingManager(meetingId, managerId) {
+            const mtg = state.meetings.find(m => m.id === meetingId);
+            if (!mtg) return;
+            mtg.managerId = managerId;
+            saveState();
+            showToast(managerId ? `Assigned to ${getManagerName(managerId)}.` : 'Meeting unassigned.');
+            render();
+        }
+
+        function updateMeetingDate(meetingId, dueDate) {
+            const mtg = state.meetings.find(m => m.id === meetingId);
+            if (!mtg || !dueDate) return;
+            mtg.dueDate = dueDate;
+            if (mtg.type === '12-Week Probation Review' || mtg.type === 'Yearly One-to-One') {
+                recalculate12MonthReviewDue(mtg.staffId);
+            }
+            saveState();
+            showToast(`Due date updated to ${formatDate(dueDate)}.`);
+            render();
+        }
+
+        // Edit Scheduled Meeting Modal
+        function openEditMeetingNotesModal(meetingId) {
+            const mtg = state.meetings.find(m => m.id === meetingId);
+            if (!mtg) return;
+            const managerOptions = `<option value="" ${!mtg.managerId ? 'selected' : ''}>Unassigned</option>` +
+                state.managers.map(m => `<option value="${m.id}" ${mtg.managerId === m.id ? 'selected' : ''}>${escapeHtml(m.name)} — ${escapeHtml(m.role)}</option>`).join('');
+            const typeOptions = MEETING_TYPES.map(t => `<option value="${escapeHtml(t)}" ${mtg.type === t ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('');
+
+            openModal(`
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">Edit Meeting</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(getStaffName(mtg.staffId))}</p>
+                    </div>
+                    <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="submitEditMeetingNotes(event, '${mtg.id}')" class="p-5 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Meeting Type</label>
+                            <select name="type" required class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                                ${typeOptions}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Due Date</label>
+                            <input type="date" name="dueDate" value="${escapeHtml(mtg.dueDate || '')}" required class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Assign to Manager (Optional)</label>
+                        <select name="managerId" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                            ${managerOptions}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Notes</label>
+                        <textarea name="notes" rows="3" placeholder="Agenda, outcome, or follow-up notes..." class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">${escapeHtml(mtg.notes || '')}</textarea>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">Save Changes</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitEditMeetingNotes(e, meetingId) {
+            e.preventDefault();
+            const mtg = state.meetings.find(m => m.id === meetingId);
+            if (!mtg) return;
+            const fd = new FormData(e.target);
+            mtg.type = fd.get('type');
+            mtg.dueDate = fd.get('dueDate');
+            mtg.managerId = fd.get('managerId') || '';
+            mtg.notes = (fd.get('notes') || '').trim();
+            if (mtg.type === '12-Week Probation Review' || mtg.type === 'Yearly One-to-One') {
+                recalculate12MonthReviewDue(mtg.staffId);
+            }
+            saveState();
+            closeModal();
+            showToast('Meeting updated.');
+            render();
+        }
+
+        // Add / Edit Manager Modal
+        function openManagerModal(mgrId = null) {
+            const mgr = mgrId ? state.managers.find(m => m.id === mgrId) : null;
+            openModal(`
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-slate-900">${mgr ? 'Edit Manager' : 'Add Manager'}</h3>
+                    <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form onsubmit="submitManagerForm(event, '${mgr ? mgr.id : ''}')" class="p-5 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Manager Name</label>
+                        <input type="text" name="name" value="${mgr ? escapeHtml(mgr.name) : ''}" required placeholder="e.g. Lee Kingsley" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Title / Role</label>
+                        <input type="text" name="role" value="${mgr ? escapeHtml(mgr.role) : ''}" required placeholder="e.g. General Manager" class="w-full text-sm rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">${mgr ? 'Save Changes' : 'Add Manager'}</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitManagerForm(e, existingId) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const name = (fd.get('name') || '').trim();
+            const role = (fd.get('role') || '').trim();
+
+            if (existingId) {
+                const mgr = state.managers.find(m => m.id === existingId);
+                if (mgr) {
+                    mgr.name = name;
+                    mgr.role = role;
+                }
+                showToast('Manager updated.');
+            } else {
+                state.managers.push({
+                    id: 'mgr-' + Date.now(),
+                    name,
+                    role
+                });
+                showToast('Manager added.');
+            }
+            saveState();
+            closeModal();
+            render();
+        }
+
+        function deleteManager(id) {
+            if (state.managers.length <= 1) {
+                showToast('Keep at least one manager in the directory.', 'error');
+                return;
+            }
+            state.managers = state.managers.filter(m => m.id !== id);
+            if (ui.dashManagerFilter === id) ui.dashManagerFilter = 'all';
+            if (ui.mtgManagerFilter === id) ui.mtgManagerFilter = 'all';
+            saveState();
+            showToast('Manager removed.');
+            render();
+        }
+
+        /* ============================================================================
+           11. BACKUP: EXPORT / IMPORT JSON & RESET
+        ============================================================================ */
+        function printCurrentView() {
+            // Try opening a dedicated printable window first when inside a restricted iframe
+            const isInIframe = (() => {
+                try { return window.self !== window.top; } catch (e) { return true; }
+            })();
+
+            if (!isInIframe) {
+                window.print();
+                return;
+            }
+
+            const mainContent = document.getElementById('mainContent');
+            const title = document.getElementById('pageTitle')?.textContent || 'Staff Compliance Report';
+            const printWin = window.open('', '_blank', 'width=900,height=700');
+
+            if (!printWin) {
+                try {
+                    window.print();
+                } catch (e) {
+                    showToast('Printing is blocked in preview. Please open this HTML file in your browser to print.', 'error');
+                }
+                return;
+            }
+
+            printWin.document.open();
+            printWin.document.write(`
+                <!DOCTYPE html>
+                <html lang="en">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>${escapeHtml(title)}</title>
+                    <script src="https://cdn.tailwindcss.com"><\/script>
+                    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+                    <style>
+                        body { font-family: 'Inter', sans-serif; padding: 20px; background: #fff; color: #0f172a; }
+                        .no-print, button, select, input, label { display: none !important; }
+                        @page { size: A4; margin: 12mm; }
+                    </style>
+                </head>
+                <body>
+                    <h1 class="text-lg font-bold mb-4">${escapeHtml(title)}</h1>
+                    ${mainContent ? mainContent.innerHTML : ''}
+                    <script>
+                        window.onload = function() {
+                            setTimeout(function() { window.print(); }, 400);
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWin.document.close();
+        }
+
+        function exportJSON() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `staff-compliance-backup-${getTodayStr()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON backup exported.');
+        }
+
+        function exportStaffExcel() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Excel library is still loading. Please try again.', 'error');
+                return;
+            }
+            const rows = state.staff.map(s => ({
+                'Employee ID': s.id || '',
+                'Full Name': s.name || '',
+                'Role': s.role || '',
+                'Status': s.status === 'archived' ? 'Archived' : 'Active',
+                'Start Date': s.startDate || '',
+                'Pay Rate': s.payRate ?? '',
+                'GMH': s.gmh ?? '',
+                'GMH Review Required': s.reviewRequired ? 'YES' : 'NO',
+                'PORTW': s.portw || 'NO',
+                'Employment Contract': s.contract || 'NO',
+                'Interview Paperwork': s.interviewPaperwork || 'NO',
+                'Induction Paperwork': s.induction || 'NO',
+                'Kitchen Equipment Checklist': s.kitchenEquipment || 'N/A',
+                'Sickness File - GDPR': s.sicknessFileGdpr || 'NO',
+                '6 Week Review Completed': s.review6WkCompleted || 'NO',
+                '12 Week Review Completed': s.review12WkCompleted || 'NO',
+                '12-Month Review Due': s.review12MthDue || '',
+                'Leaving Date': s.leaveDate || '',
+                'Leaving Reason': s.leaveReason || '',
+                'Leaving Notes': s.leaveNotes || ''
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{
+                'Employee ID': '', 'Full Name': '', 'Role': '', 'Status': 'Active',
+                'Start Date': '', 'Pay Rate': '', 'GMH': '', 'GMH Review Required': 'NO',
+                'PORTW': 'NO', 'Employment Contract': 'NO', 'Interview Paperwork': 'NO',
+                'Induction Paperwork': 'NO', 'Kitchen Equipment Checklist': 'N/A',
+                'Sickness File - GDPR': 'NO', '6 Week Review Completed': 'NO',
+                '12 Week Review Completed': 'NO', '12-Month Review Due': '',
+                'Leaving Date': '', 'Leaving Reason': '', 'Leaving Notes': ''
+            }]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Staff Directory');
+            XLSX.writeFile(wb, `staff-directory-${getTodayStr()}.xlsx`);
+            showToast('Staff directory exported to Excel.');
+        }
+
+        function importStaffExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (typeof XLSX === 'undefined') {
+                showToast('Excel library is still loading. Please try again.', 'error');
+                event.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const ws = wb.Sheets[wb.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+                    if (!rows.length) {
+                        showToast('The spreadsheet is empty.', 'error');
+                        return;
+                    }
+
+                    const normBool = v => ['yes', 'true', '1', 'y'].includes(String(v).trim().toLowerCase());
+                    const normCheck = (v, allowScheduled = false, fallback = 'NO') => {
+                        const s = String(v).trim().toUpperCase();
+                        if (s === 'YES' || s === 'Y') return 'YES';
+                        if (s === 'NO' || s === 'N') return 'NO';
+                        if (s === 'N/A' || s === 'NA') return 'N/A';
+                        if (allowScheduled && s === 'SCHEDULED') return 'Scheduled';
+                        return fallback;
+                    };
+
+                    let added = 0;
+                    let updated = 0;
+
+                    rows.forEach(r => {
+                        const id = String(r['Employee ID'] || r['ID'] || '').trim();
+                        const name = String(r['Full Name'] || r['Name'] || '').trim();
+                        if (!id || !name) return;
+
+                        const existing = state.staff.find(s => s.id === id);
+                        const record = {
+                            id,
+                            name,
+                            role: String(r['Role'] || r['Department'] || 'FOH').trim() || 'FOH',
+                            status: String(r['Status'] || '').trim().toLowerCase() === 'archived' ? 'archived' : 'active',
+                            startDate: String(r['Start Date'] || '').trim(),
+                            payRate: parseFloat(r['Pay Rate']) || 0,
+                            gmh: parseInt(r['GMH'], 10) || 0,
+                            reviewRequired: normBool(r['GMH Review Required']),
+                            portw: normCheck(r['PORTW'], false, 'NO'),
+                            contract: normCheck(r['Employment Contract'], false, 'NO'),
+                            interviewPaperwork: normCheck(r['Interview Paperwork'], false, 'NO'),
+                            induction: normCheck(r['Induction Paperwork'], false, 'NO'),
+                            kitchenEquipment: normCheck(r['Kitchen Equipment Checklist'], false, 'N/A'),
+                            sicknessFileGdpr: normCheck(r['Sickness File - GDPR'], false, 'NO'),
+                            review6WkCompleted: normCheck(r['6 Week Review Completed'], true, 'NO'),
+                            review12WkCompleted: normCheck(r['12 Week Review Completed'], true, 'NO'),
+                            review12MthDue: String(r['12-Month Review Due'] || '').trim(),
+                            leaveDate: String(r['Leaving Date'] || '').trim(),
+                            leaveReason: String(r['Leaving Reason'] || '').trim(),
+                            leaveNotes: String(r['Leaving Notes'] || '').trim()
+                        };
+
+                        if (existing) {
+                            Object.assign(existing, record);
+                            updated++;
+                        } else {
+                            state.staff.push(record);
+                            added++;
+                        }
+                    });
+
+                    saveState();
+                    render();
+                    showToast(`Excel imported: ${added} added, ${updated} updated.`);
+                } catch (err) {
+                    console.error(err);
+                    showToast('Could not read Excel file. Please check the format.', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed.staff) || !Array.isArray(parsed.managers) || !Array.isArray(parsed.meetings)) {
+                        throw new Error('Invalid backup structure');
+                    }
+                    // Gracefully default older imported staff records without status to 'active'
+                    parsed.staff = parsed.staff.map(s => ({ status: 'active', ...s }));
+                    if (!Array.isArray(parsed.tasks)) parsed.tasks = [];
+                    state = parsed;
+                    saveState();
+                    showToast('Backup imported successfully!');
+                    render();
+                } catch (err) {
+                    showToast('Invalid JSON backup file.', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function confirmResetData() {
+            openModal(`
+                <div class="p-6 space-y-4">
+                    <div class="flex items-start gap-3">
+                        <div class="p-2.5 rounded-xl bg-rose-50 text-rose-600 shrink-0"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Clear All Data?</h3>
+                            <p class="text-sm text-slate-600 mt-1">This will remove all managers, staff, meetings, and tasks from this browser so you can start completely blank. Consider exporting a JSON backup first.</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancel</button>
+                        <button onclick="resetData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Clear All Data</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function resetData() {
+            state = getInitialSeedData();
+            saveState();
+            closeModal();
+            showToast('All data cleared. Ready for fresh entries.');
+            render();
+        }
+
+        /* ============================================================================
+           12. TOAST NOTIFICATIONS
+        ============================================================================ */
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const color = type === 'error'
+                ? 'bg-red-600 text-white'
+                : 'bg-emerald-600 text-white';
+            el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg ${color} flex items-center gap-2 transition-all duration-300`;
+            el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(el);
+            lucide.createIcons();
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-8px)';
+                setTimeout(() => el.remove(), 300);
+            }, 2800);
+        }
+
+        // Initial Boot
+        window.addEventListener('DOMContentLoaded', () => {
+            render();
+        });
+    </script>
+</body>
+</html>
